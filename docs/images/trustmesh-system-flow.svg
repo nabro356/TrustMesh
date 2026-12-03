@@ -17,7 +17,7 @@
 <rect width="1280" height="560" rx="20" fill="#f3f6fb"/>
 <rect x="24" y="20" width="1232" height="72" rx="14" fill="#10203d"/>
 <text x="46" y="52" class="t">TrustMesh · Pre-Settlement AI Cascade + DRUNIX Governance Flow</text>
-<text x="46" y="74" class="sub">No LLM on the hot path · Deterministic Reason Codes + Laya System 1 NLP (remark-only) + EBM Challenger + 4 DRUNIX Smart Contracts</text>
+<text x="46" y="74" class="sub">Sub-5ms Hot Path · Deterministic Reason Codes + Laya System 1 NLP + MLflow EBM Challenger + 4 DRUNIX Smart Contracts</text>
 
 <!-- Row 1: Main Cascade -->
 <rect x="34" y="114" width="190" height="148" rx="14" fill="#ffffff" stroke="#b4c4d8" stroke-width="2"/>
@@ -28,7 +28,7 @@
 <text x="129" y="242" text-anchor="middle" class="m">public/ · server.js</text>
 
 <rect x="256" y="106" width="265" height="164" rx="14" fill="#eaf4ff" stroke="#789ed4" stroke-width="2"/>
-<rect x="316" y="116" width="145" height="20" rx="5" fill="#d3e6ff"/><text x="388" y="130" text-anchor="middle" class="badge" fill="#1b4da8">NO LLM · &lt;5ms</text>
+<rect x="316" y="116" width="145" height="20" rx="5" fill="#d3e6ff"/><text x="388" y="130" text-anchor="middle" class="badge" fill="#1b4da8">SUB-5MS · EXACT LOGIT</text>
 <text x="388" y="154" text-anchor="middle" class="h">Tier 1 · Champion</text>
 <text x="388" y="177" text-anchor="middle" class="b">TVP + Behavioral + Graph</text>
 <text x="388" y="198" text-anchor="middle" class="m">R01–R15 exact logit deltas</text>
@@ -51,7 +51,7 @@
 <text x="902" y="242" text-anchor="middle" class="m">policy v2.0</text>
 
 <rect x="1022" y="106" width="224" height="164" rx="14" fill="#e9f7ef" stroke="#7fb996" stroke-width="2"/>
-<rect x="1044" y="116" width="180" height="20" rx="5" fill="#d0f0e0"/><text x="1134" y="130" text-anchor="middle" class="badge" fill="#086b4c">OFFLINE BRIEF / OPTIONAL GEMINI</text>
+<rect x="1044" y="116" width="180" height="20" rx="5" fill="#d0f0e0"/><text x="1134" y="130" text-anchor="middle" class="badge" fill="#086b4c">GEMINI / GROUNDED BRIEF</text>
 <text x="1134" y="154" text-anchor="middle" class="h">Tier 3 · Outcome</text>
 <text x="1134" y="177" text-anchor="middle" class="b">APPROVE → Stage UMI / Log</text>
 <text x="1134" y="198" text-anchor="middle" class="b">HOLD → Grounded Brief</text>
@@ -62,7 +62,7 @@
 
 <!-- Row 2: Shadow EBM + PSI -->
 <rect x="256" y="294" width="527" height="72" rx="12" fill="#edf7ff" stroke="#6aa3da" stroke-width="2"/>
-<text x="519" y="321" text-anchor="middle" class="h">MLflow Model Repository → Shadow EBM + PSI Drift (No LLM)</text>
+<text x="519" y="321" text-anchor="middle" class="h">MLflow Model Repository → Shadow EBM + PSI Drift Monitor</text>
 <text x="519" y="345" text-anchor="middle" class="b">Registered in MLflow · Served via &lt;0.2ms lookup tables · PSI ≥ 0.25 fires DRUNIX RecordDriftEvent</text>
 <path d="M388 270V285" stroke="#255cd6" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#blueArrow)"/>
 

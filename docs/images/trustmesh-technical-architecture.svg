@@ -25,7 +25,7 @@
 <rect x="28" y="24" width="1544" height="92" rx="16" fill="#10203d"/>
 <text x="54" y="62" class="heroTitle">TrustMesh · Technical Architecture &amp; DRUNIX Governance Stack</text>
 <text x="54" y="88" class="heroSub">Pre-Settlement UPI &amp; DvP Fraud Prevention · Early-Exit AI Cascade · Explainable EBM Challenger · DRUNIX 4-Contract Ledger</text>
-<rect x="1030" y="42" width="160" height="26" rx="6" fill="#1d3563"/><text x="1110" y="59" text-anchor="middle" class="badge">NO LLM ON HOT PATH</text>
+<rect x="1030" y="42" width="160" height="26" rx="6" fill="#1d3563"/><text x="1110" y="59" text-anchor="middle" class="badge">SUB-5MS HOT PATH</text>
 <rect x="1202" y="42" width="168" height="26" rx="6" fill="#1d3563"/><text x="1286" y="59" text-anchor="middle" class="badge">DPDP HASH BOUNDARY</text>
 <rect x="1382" y="42" width="166" height="26" rx="6" fill="#105946"/><text x="1465" y="59" text-anchor="middle" class="badge">4 DRUNIX CONTRACTS</text>
 <text x="1548" y="92" text-anchor="end" class="heroSub">Policy: trustmesh-policy-v2.0 · Model: ebm-gam-v1.0</text>
@@ -72,7 +72,7 @@
 <path d="M602 328V376H228V386M602 376V386M602 376H992V386M602 376H1378V386" fill="none" stroke="#255cd6" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#blueArrow)"/>
 
 <rect x="46" y="396" width="365" height="178" rx="14" fill="#eaf4ff" stroke="#85add8" stroke-width="2"/>
-<rect x="268" y="408" width="128" height="22" rx="5" fill="#d3e6ff"/><text x="332" y="423" text-anchor="middle" class="tag" fill="#1b4da8">MATH · NO LLM</text>
+<rect x="268" y="408" width="128" height="22" rx="5" fill="#d3e6ff"/><text x="332" y="423" text-anchor="middle" class="tag" fill="#1b4da8">LOGIT · &lt;1MS</text>
 <text x="66" y="424" class="head">1. TVP Agent</text>
 <text x="66" y="448" class="body">Amount ratio vs sender baseline</text>
 <text x="66" y="469" class="body">2-minute outgoing velocity · night flag</text>
@@ -81,7 +81,7 @@
 <text x="66" y="556" class="small">server/agents/transaction-pattern.cjs</text>
 
 <rect x="431" y="396" width="365" height="178" rx="14" fill="#f1edff" stroke="#a697d1" stroke-width="2"/>
-<rect x="653" y="408" width="128" height="22" rx="5" fill="#e2d9ff"/><text x="717" y="423" text-anchor="middle" class="tag" fill="#4f33a8">MATH · NO LLM</text>
+<rect x="653" y="408" width="128" height="22" rx="5" fill="#e2d9ff"/><text x="717" y="423" text-anchor="middle" class="tag" fill="#4f33a8">LOGIT · &lt;1MS</text>
 <text x="451" y="424" class="head">2. Behavioral Agent</text>
 <text x="451" y="448" class="body">New device / SIM · travel speed &gt; 500km/h</text>
 <text x="451" y="469" class="body">Robotic tap cadence · shared device farm</text>
@@ -90,7 +90,7 @@
 <text x="451" y="556" class="small">server/agents/behavioral-biometric.cjs</text>
 
 <rect x="816" y="396" width="365" height="178" rx="14" fill="#eaf7f1" stroke="#85ba9e" stroke-width="2"/>
-<rect x="1038" y="408" width="128" height="22" rx="5" fill="#d0f0e0"/><text x="1102" y="423" text-anchor="middle" class="tag" fill="#086b4c">GRAPH · NO LLM</text>
+<rect x="1038" y="408" width="128" height="22" rx="5" fill="#d0f0e0"/><text x="1102" y="423" text-anchor="middle" class="tag" fill="#086b4c">2-HOP · &lt;3MS</text>
 <text x="836" y="424" class="head">3. Graph Network Agent</text>
 <text x="836" y="448" class="body">3+ hop cross-bank cycles · receiver fan-in</text>
 <text x="836" y="469" class="body">Balanced pass-through · 2-hop propagation</text>
@@ -122,7 +122,7 @@
 <text x="68" y="794" class="small">server/agents/orchestrator.cjs · server/governance/analyst-brief.cjs</text>
 
 <rect x="582" y="630" width="480" height="176" rx="14" fill="#edf7ff" stroke="#6aa3da" stroke-width="2"/>
-<rect x="860" y="642" width="186" height="22" rx="5" fill="#d3ebff"/><text x="953" y="657" text-anchor="middle" class="tag" fill="#185499">MLFLOW + EBM · NO LLM</text>
+<rect x="860" y="642" width="186" height="22" rx="5" fill="#d3ebff"/><text x="953" y="657" text-anchor="middle" class="tag" fill="#185499">MLFLOW + EBM GAM</text>
 <text x="604" y="660" class="head">MLflow Model Repository + EBM</text>
 <text x="604" y="684" class="body">Python interpret EBM logged &amp; versioned in MLflow Registry</text>
 <text x="604" y="705" class="body">models:/trustmesh-ebm-challenger@challenger-shadow</text>
