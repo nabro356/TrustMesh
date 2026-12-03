@@ -4,7 +4,9 @@ TrustMesh is a synthetic UPI pre-settlement fraud-screening prototype. It is not
 
 ## Technical architecture and request pipeline
 
-![TrustMesh technical architecture diagram showing the browser workbench, Node API, synthetic graph store, three risk agents, DRUNIX transaction gate and audit readback, plus the UMI approve-only settlement gate](docs/images/trustmesh-technical-architecture.svg)
+![TrustMesh Pre-Settlement AI Fraud Prevention and DRUNIX Governance Architecture](docs/images/trustmesh-technical-architecture.jpg)
+
+![TrustMesh End-to-End Runtime Flow](docs/images/trustmesh-system-flow.svg)
 
 The regular browser request path includes DRUNIX. The API enriches requests with synthetic account and relationship context, runs all three scoring agents, applies policy, invokes the DRUNIX `TransactionGate`, and reads the committed decision and `AuditTrail` back before returning a successful result. Analyst review actions are committed and verified too. GitHub Actions provides a separate clean-network smoke run.
 

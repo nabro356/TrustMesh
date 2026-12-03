@@ -1,111 +1,328 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 620" role="img" aria-labelledby="title desc">
-<title id="title">TrustMesh System Flow</title>
-<desc id="desc">Pre-settlement fraud screening cascade with Tier 1 additive agents, Tier 2 Laya NLP early-exit, MLflow EBM shadow challenger, PSI drift monitor, 4 DRUNIX Go contracts, and Nfinite UMI DvP gate.</desc>
-<defs>
-  <filter id="cardShadow" x="-4%" y="-6%" width="108%" height="116%">
-    <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#0f172a" flood-opacity="0.07"/>
-  </filter>
-  <linearGradient id="heroGrad" x1="0" y1="0" x2="1" y2="0">
-    <stop offset="0%" stop-color="#0f1e3a"/>
-    <stop offset="100%" stop-color="#193463"/>
-  </linearGradient>
-  <marker id="arrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0 0L8 3L0 6Z" fill="#526985"/></marker>
-  <marker id="blueArrow" markerWidth="9" markerHeight="9" refX="7" refY="3" orient="auto"><path d="M0 0L8 3L0 6Z" fill="#2563eb"/></marker>
-  <style>
-    .heroTitle{font:700 22px 'Segoe UI',system-ui,sans-serif;fill:#ffffff}
-    .heroSub{font:13px 'Segoe UI',system-ui,sans-serif;fill:#cbd5e1}
-    .h{font:700 15.5px 'Segoe UI',system-ui,sans-serif;fill:#0f172a}
-    .b{font:13px 'Segoe UI',system-ui,sans-serif;fill:#334155}
-    .m{font:11.5px 'Cascadia Code',Consolas,monospace;fill:#1e3a8a}
-    .muted{font:11.5px 'Segoe UI',system-ui,sans-serif;fill:#64748b}
-    .pill{font:700 10px 'Cascadia Code',Consolas,monospace}
-  </style>
-</defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1560 930" role="img" aria-labelledby="title desc">
+  <title id="title">TrustMesh End-to-End Runtime Flow &amp; Governance Architecture</title>
+  <desc id="desc">Numbered step-by-step pre-settlement flow showing ingress, parallel Tier 1 log-odds agents, remark early-exit branch to Laya System 1 NLP, policy gate, DRUNIX 4-contract consensus and readback, three settlement/review/block branches including Nfinite UMI ReqSettle, parallel MLflow EBM challenger &amp; PSI drift loop, and DPDP off-chain deterministic audit replay.</desc>
+  <defs>
+    <filter id="shadow" x="-3%" y="-5%" width="106%" height="114%">
+      <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#0f172a" flood-opacity="0.07"/>
+    </filter>
+    <linearGradient id="heroBg" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#0e2841"/>
+      <stop offset="100%" stop-color="#156082"/>
+    </linearGradient>
+    <marker id="arrSlate" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0 0.5L8 3.5L0 6.5Z" fill="#475569"/>
+    </marker>
+    <marker id="arrGreen" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0 0.5L8 3.5L0 6.5Z" fill="#059669"/>
+    </marker>
+    <marker id="arrAmber" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0 0.5L8 3.5L0 6.5Z" fill="#d97706"/>
+    </marker>
+    <marker id="arrRed" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0 0.5L8 3.5L0 6.5Z" fill="#dc2626"/>
+    </marker>
+    <marker id="arrPurple" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0 0.5L8 3.5L0 6.5Z" fill="#7c3aed"/>
+    </marker>
+    <marker id="arrBlue" markerWidth="9" markerHeight="9" refX="7" refY="3.5" orient="auto">
+      <path d="M0 0.5L8 3.5L0 6.5Z" fill="#1d4ed8"/>
+    </marker>
+    <style>
+      .heroTitle { font: 700 22px 'Segoe UI', system-ui, sans-serif; fill: #ffffff; }
+      .heroSub { font: 500 12.5px 'Segoe UI', system-ui, sans-serif; fill: #dbeafe; }
+      .laneTag { font: 700 12px 'Segoe UI', system-ui, sans-serif; letter-spacing: 0.5px; }
+      .stepNum { font: 700 11.5px 'Segoe UI', system-ui, sans-serif; fill: #ffffff; }
+      .cardTitle { font: 700 13.5px 'Segoe UI', system-ui, sans-serif; fill: #0f172a; }
+      .cardSub { font: 600 11.5px 'Segoe UI', system-ui, sans-serif; fill: #1e293b; }
+      .body { font: 400 11px 'Segoe UI', system-ui, sans-serif; fill: #334155; }
+      .mono { font: 600 10px 'Cascadia Code', Consolas, monospace; fill: #1e3a8a; }
+      .lbl { font: 700 10.5px 'Segoe UI', system-ui, sans-serif; }
+      .pill { font: 700 9.5px 'Cascadia Code', Consolas, monospace; }
+    </style>
+  </defs>
 
-<rect width="1200" height="620" rx="18" fill="#f8fafc"/>
+  <rect width="1560" height="930" rx="16" fill="#f8fafc"/>
 
-<!-- Header -->
-<rect x="24" y="20" width="1152" height="76" rx="14" fill="url(#heroGrad)"/>
-<text x="48" y="52" class="heroTitle">TrustMesh · Pre-Settlement AI Cascade &amp; DRUNIX Governance</text>
-<text x="48" y="75" class="heroSub">Sub-5ms Hot Path · Additive Reason Codes · Laya System 1 NLP · MLflow EBM Challenger · 4 DRUNIX Smart Contracts</text>
+  <!-- Hero Banner -->
+  <rect x="20" y="16" width="1520" height="68" rx="12" fill="url(#heroBg)"/>
+  <text x="42" y="45" class="heroTitle">TrustMesh — End-to-End Runtime Flow &amp; Governance Architecture</text>
+  <text x="42" y="67" class="heroSub">Step-by-step Pre-Settlement Gate (&lt;5ms Hot Path) · Additive Reason Codes (R01-R20) · DRUNIX 4-Contract Consensus · Nfinite UMI DvP</text>
 
-<!-- Row 1: Synchronous Screening Cascade -->
-<rect x="24" y="122" width="194" height="152" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)"/>
-<rect x="24" y="122" width="194" height="6" rx="3" fill="#475569"/>
-<text x="40" y="154" class="h">Payment Input</text>
-<text x="40" y="179" class="b">UPI Transfer or</text>
-<text x="40" y="198" class="b">UMI SI13 DvP Leg</text>
-<text x="40" y="224" class="m">+ Signals + Remark</text>
-<text x="40" y="254" class="muted">public/ · server.js</text>
+  <!-- ===================================================================== -->
+  <!-- LANE 1: SYNCHRONOUS PRE-SETTLEMENT SCREENING & SETTLEMENT FLOW        -->
+  <!-- ===================================================================== -->
+  <rect x="20" y="98" width="1520" height="418" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="20" y="98" width="1520" height="30" rx="14" fill="#eff6ff"/>
+  <rect x="20" y="114" width="1520" height="14" fill="#eff6ff"/>
+  <text x="38" y="118" class="laneTag" fill="#1e40af">LANE 1 · SYNCHRONOUS PRE-SETTLEMENT SCREENING &amp; SETTLEMENT FLOW (STEPS 1 → 6)</text>
 
-<rect x="252" y="122" width="268" height="152" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5" filter="url(#cardShadow)"/>
-<rect x="252" y="122" width="268" height="6" rx="3" fill="#2563eb"/>
-<rect x="388" y="138" width="118" height="20" rx="5" fill="#eff6ff"/><text x="447" y="152" text-anchor="middle" class="pill" fill="#1d4ed8">TIER 1 · &lt;5MS</text>
-<text x="268" y="154" class="h">Champion Swarm</text>
-<text x="268" y="180" class="b">TVP + Behavioral + Graph</text>
-<text x="268" y="201" class="m">R01–R15 exact logit deltas</text>
-<text x="268" y="227" class="b" fill="#047857">No remark → Early Exit</text>
-<text x="268" y="254" class="muted">Deterministic for DRUNIX</text>
+  <!-- STEP 1: Ingress & Context -->
+  <g filter="url(#shadow)">
+    <rect x="34" y="168" width="206" height="166" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.6"/>
+    <rect x="34" y="168" width="206" height="6" rx="3" fill="#475569"/>
+    <circle cx="52" cy="192" r="11" fill="#475569"/><text x="52" y="196" text-anchor="middle" class="stepNum">1</text>
+    <text x="70" y="196" class="cardTitle">Ingress &amp; Context</text>
+    <text x="46" y="220" class="cardSub">Dual Rail Entry:</text>
+    <text x="46" y="237" class="mono">/api/transactions/analyze</text>
+    <text x="46" y="253" class="mono">/api/umi/preflight</text>
+    <line x1="46" y1="265" x2="228" y2="265" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="46" y="282" class="body">• Map UMI STT3 / SI13 parties</text>
+    <text x="46" y="299" class="body">• Load 4-hop graph &amp; 2m vel.</text>
+    <text x="46" y="317" class="mono">server/data-store.cjs</text>
+  </g>
 
-<rect x="554" y="122" width="224" height="152" rx="12" fill="#ffffff" stroke="#c4b5fd" stroke-width="1.5" filter="url(#cardShadow)"/>
-<rect x="554" y="122" width="224" height="6" rx="3" fill="#7c3aed"/>
-<rect x="652" y="138" width="112" height="20" rx="5" fill="#f5f3ff"/><text x="708" y="152" text-anchor="middle" class="pill" fill="#6d28d9">TIER 2 · LAYA</text>
-<text x="570" y="154" class="h">Remark NLP</text>
-<text x="570" y="180" class="b">Runs when remark exists</text>
-<text x="570" y="201" class="b">1-pass EN / Hinglish scan</text>
-<text x="570" y="227" class="m">R20_SCAM_TEXT_INTENT</text>
-<text x="570" y="254" class="muted">ModernBERT / mmBERT</text>
+  <!-- Arrow 1 -> 2 -->
+  <path d="M240 250 H264" stroke="#475569" stroke-width="2.2" marker-end="url(#arrSlate)"/>
 
-<rect x="812" y="122" width="166" height="152" rx="12" fill="#ffffff" stroke="#fcd34d" stroke-width="1.5" filter="url(#cardShadow)"/>
-<rect x="812" y="122" width="166" height="6" rx="3" fill="#d97706"/>
-<text x="828" y="154" class="h">Policy Gate</text>
-<text x="828" y="182" class="b">max &gt; 0.85 → BLOCK</text>
-<text x="828" y="204" class="b">blend &gt; 0.60 → HOLD</text>
-<text x="828" y="226" class="b">else → APPROVE</text>
-<text x="828" y="254" class="muted">policy-v2.0</text>
+  <!-- STEP 2: Tier 1 Parallel Agents -->
+  <g filter="url(#shadow)">
+    <rect x="272" y="146" width="248" height="208" rx="10" fill="#ffffff" stroke="#3b82f6" stroke-width="1.8"/>
+    <rect x="272" y="146" width="248" height="6" rx="3" fill="#2563eb"/>
+    <circle cx="290" cy="170" r="11" fill="#2563eb"/><text x="290" y="174" text-anchor="middle" class="stepNum">2</text>
+    <text x="308" y="174" class="cardTitle">Tier 1 Agents</text>
+    <rect x="444" y="160" width="66" height="18" rx="4" fill="#dbeafe"/>
+    <text x="477" y="173" text-anchor="middle" class="pill" fill="#1d4ed8">&lt;5MS CPU</text>
 
-<rect x="1012" y="122" width="164" height="152" rx="12" fill="#ffffff" stroke="#6ee7b7" stroke-width="1.5" filter="url(#cardShadow)"/>
-<rect x="1012" y="122" width="164" height="6" rx="3" fill="#059669"/>
-<text x="1028" y="154" class="h">Tier 3 · Outcome</text>
-<text x="1028" y="182" class="b">APPROVE → Stage UMI</text>
-<text x="1028" y="204" class="b">HOLD → Copilot Brief</text>
-<text x="1028" y="226" class="b">BLOCK → FraudRegistry</text>
-<text x="1028" y="254" class="muted">Gemini / Grounded</text>
+    <rect x="284" y="189" width="224" height="44" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="292" y="206" class="cardSub">TVP Pattern Agent</text>
+    <text x="292" y="223" class="mono">amountRatio, 2m vel -&gt; R06,R08,R09</text>
 
-<path d="M218 198H243M520 198H545M778 198H803M978 198H1003" stroke="#526985" stroke-width="2.2" marker-end="url(#arrow)"/>
+    <rect x="284" y="240" width="224" height="44" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="292" y="257" class="cardSub">Biometric / Device Agent</text>
+    <text x="292" y="274" class="mono">newDev, SIM, km/h, bot -&gt; R01-R05</text>
 
-<!-- Row 2: Parallel Shadow MLflow + Off-Chain Replay -->
-<rect x="24" y="314" width="562" height="106" rx="12" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5" filter="url(#cardShadow)"/>
-<rect x="24" y="314" width="6" height="106" rx="3" fill="#0284c7"/>
-<text x="46" y="344" class="h">MLflow Model Repository → EBM Shadow Challenger (&lt;0.2ms)</text>
-<text x="46" y="368" class="b">Registered in MLflow (data/mlflow.db) · Compiled additive lookup tables in Node</text>
-<text x="46" y="392" class="m">Live PSI Drift Monitor: Covariate (festival_spike) &amp; Adversarial (slow_mule_split)</text>
+    <rect x="284" y="291" width="224" height="48" rx="6" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/>
+    <text x="292" y="308" class="cardSub">DFS Graph Network Agent</text>
+    <text x="292" y="325" class="mono">3+ hop cycle, relay -&gt; R07, R10-14</text>
+  </g>
 
-<rect x="614" y="314" width="562" height="106" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" filter="url(#cardShadow)"/>
-<rect x="614" y="314" width="6" height="106" rx="3" fill="#d97706"/>
-<text x="636" y="344" class="h">DPDP Privacy Boundary &amp; Deterministic Audit Replay</text>
-<text x="636" y="368" class="b">Raw featureSnapshot &amp; SHA-256 chain stay off-chain in data/audit.jsonl</text>
-<text x="636" y="392" class="m">GET /api/audit/:id/replay proves snapshotHash &amp; verdict reproducibility</text>
+  <!-- Arrow 2 -> 3 -->
+  <path d="M520 250 H544" stroke="#475569" stroke-width="2.2" marker-end="url(#arrSlate)"/>
 
-<path d="M386 274V305" stroke="#2563eb" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#blueArrow)"/>
-<path d="M895 274V305" stroke="#526985" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrow)"/>
+  <!-- STEP 3A: Early-Exit Remark Gate -->
+  <g filter="url(#shadow)">
+    <rect x="552" y="188" width="166" height="126" rx="10" fill="#ffffff" stroke="#7c3aed" stroke-width="1.7"/>
+    <rect x="552" y="188" width="166" height="6" rx="3" fill="#7c3aed"/>
+    <circle cx="570" cy="212" r="11" fill="#7c3aed"/><text x="570" y="216" text-anchor="middle" class="stepNum">3</text>
+    <text x="588" y="216" class="cardTitle">Remark Gate</text>
+    <text x="635" y="244" text-anchor="middle" class="cardSub">Remark / Collect</text>
+    <text x="635" y="260" text-anchor="middle" class="cardSub">Note Present?</text>
+    <rect x="566" y="274" width="138" height="26" rx="5" fill="#ecfdf5"/>
+    <text x="635" y="291" text-anchor="middle" class="lbl" fill="#047857">No remark -&gt; 0ms exit</text>
+  </g>
 
-<!-- Row 3: DRUNIX & UMI -->
-<rect x="24" y="458" width="626" height="138" rx="12" fill="#eff6ff" stroke="#60a5fa" stroke-width="1.8" filter="url(#cardShadow)"/>
-<rect x="24" y="458" width="626" height="6" rx="3" fill="#1d4ed8"/>
-<text x="46" y="490" class="h">NPCI DRUNIX Ledger (4 Go Smart Contracts · Verified Readback)</text>
-<text x="46" y="514" class="m">TransactionGate.go · FraudRegistry.go · AuditTrail.go · ModelGovernance.go</text>
-<text x="46" y="540" class="b">• Lite Peer endorsement re-verifies 0.85/0.60 policy &amp; checks cross-bank FraudRegistry</text>
-<text x="46" y="562" class="b">• Anchors pseudonymous hashes, snapshotHash, MLflow modelUri &amp; PSI DRIFT_ALERTs</text>
-<text x="46" y="582" class="muted">Mandatory TransactionGate:ReadDecision + AuditTrail:Read confirmation</text>
+  <!-- Fast Early Exit Arrow (3A -> 4) -->
+  <path d="M718 238 H774" stroke="#059669" stroke-width="2.4" marker-end="url(#arrGreen)"/>
+  <text x="746" y="228" text-anchor="middle" class="lbl" fill="#047857">No</text>
 
-<rect x="676" y="458" width="500" height="138" rx="12" fill="#ecfdf5" stroke="#34d399" stroke-width="1.8" filter="url(#cardShadow)"/>
-<rect x="676" y="458" width="500" height="6" rx="3" fill="#059669"/>
-<text x="698" y="490" class="h">Nfinite UMI DvP Settlement Gate (APPROVE-Only)</text>
-<text x="698" y="514" class="m">POST /api/umi/preflight → READY → POST /api/umi/submit</text>
-<text x="698" y="540" class="b">• Validates STT3 / SI13 leg &amp; screens parties before calling UMI ReqSettle</text>
-<text x="698" y="562" class="b">• HOLD waits for ResolveHold · BLOCK never hits sandbox.nfinite.in</text>
-<text x="698" y="582" class="muted">RTSP Health Verified (200 OK) · sandbox.nfinite.in/umi5000</text>
+  <!-- Down Branch 3A -> 3B -->
+  <path d="M635 314 V348" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#arrPurple)"/>
+  <text x="650" y="335" class="lbl" fill="#6d28d9">Yes</text>
 
-<path d="M895 420V440H337V449M895 440H926V449" fill="none" stroke="#2563eb" stroke-width="2.2" marker-end="url(#blueArrow)"/>
+  <!-- STEP 3B: Tier 2 Laya NLP Sidecar -->
+  <g filter="url(#shadow)">
+    <rect x="540" y="356" width="190" height="138" rx="10" fill="#faf5ff" stroke="#8b5cf6" stroke-width="1.8"/>
+    <rect x="540" y="356" width="190" height="6" rx="3" fill="#7c3aed"/>
+    <rect x="626" y="370" width="94" height="18" rx="4" fill="#ede9fe"/>
+    <text x="673" y="383" text-anchor="middle" class="pill" fill="#6d28d9">TIER 2 · :4175</text>
+    <text x="552" y="384" class="cardTitle">Laya NLP</text>
+    <text x="552" y="407" class="body">Single-pass EN / Hinglish</text>
+    <text x="552" y="423" class="body">ModernBERT (421M) /</text>
+    <text x="552" y="439" class="body">mmBERT (322M) scam scan</text>
+    <text x="552" y="460" class="mono">+ R20_SCAM_TEXT_INTENT</text>
+    <text x="552" y="476" class="mono">-&gt; merged into behavior</text>
+  </g>
+
+  <!-- Arrow 3B -> 4 -->
+  <path d="M730 425 H752 V276 H774" fill="none" stroke="#7c3aed" stroke-width="2.2" marker-end="url(#arrPurple)"/>
+
+  <!-- STEP 4: Policy Orchestrator -->
+  <g filter="url(#shadow)">
+    <rect x="782" y="148" width="204" height="206" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.8"/>
+    <rect x="782" y="148" width="204" height="6" rx="3" fill="#d97706"/>
+    <circle cx="800" cy="172" r="11" fill="#d97706"/><text x="800" y="176" text-anchor="middle" class="stepNum">4</text>
+    <text x="818" y="176" class="cardTitle">Policy Gate</text>
+    <text x="794" y="200" class="mono">trustmesh-policy-v2.0</text>
+    <text x="794" y="221" class="body">• Check local FraudRegistry</text>
+    <text x="794" y="239" class="body">• Veto: max &gt; 0.85 -&gt; BLOCK</text>
+    <text x="794" y="257" class="body">• Blend: 0.6max + 0.4mean</text>
+    <text x="803" y="273" class="body">&gt; 0.60 -&gt; HOLD else APPROVE</text>
+    <line x1="794" y1="286" x2="974" y2="286" stroke="#e2e8f0" stroke-width="1"/>
+    <text x="794" y="303" class="cardSub">Builds Evidence Payload:</text>
+    <text x="794" y="320" class="mono">featureSnapshot +</text>
+    <text x="794" y="336" class="mono">SHA-256 snapshotHash</text>
+  </g>
+
+  <!-- Arrow 4 -> 5 -->
+  <path d="M986 250 H1014" stroke="#1d4ed8" stroke-width="2.4" marker-end="url(#arrBlue)"/>
+
+  <!-- STEP 5: DRUNIX Consensus -->
+  <g filter="url(#shadow)">
+    <rect x="1022" y="142" width="234" height="216" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+    <rect x="1022" y="142" width="234" height="6" rx="3" fill="#1d4ed8"/>
+    <circle cx="1040" cy="166" r="11" fill="#1d4ed8"/><text x="1040" y="170" text-anchor="middle" class="stepNum">5</text>
+    <text x="1058" y="170" class="cardTitle">DRUNIX Consensus</text>
+    <text x="1034" y="193" class="mono">Hashed IDs only (0 PII on-chain)</text>
+    <text x="1034" y="214" class="body">1. Org1+Org2 peers invoke</text>
+    <text x="1042" y="230" class="mono">TransactionGate:Evaluate</text>
+    <text x="1034" y="249" class="body">2. Checks consortium</text>
+    <text x="1042" y="265" class="mono">FraudRegistry (BLOCK override)</text>
+    <text x="1034" y="284" class="body">3. Mandatory dual readback:</text>
+    <text x="1042" y="300" class="mono">ReadDecision + AuditTrail:Read</text>
+    <rect x="1034" y="316" width="210" height="28" rx="5" fill="#dbeafe"/>
+    <text x="1139" y="334" text-anchor="middle" class="pill" fill="#1e40af">Commits only after readback OK</text>
+  </g>
+
+  <!-- Splitter Bus 5 -> 6 -->
+  <path d="M1256 250 H1282" stroke="#475569" stroke-width="2.2"/>
+  <path d="M1282 190 V448" stroke="#475569" stroke-width="2.2"/>
+  <path d="M1282 190 H1306" stroke="#059669" stroke-width="2.2" marker-end="url(#arrGreen)"/>
+  <path d="M1282 316 H1306" stroke="#d97706" stroke-width="2.2" marker-end="url(#arrAmber)"/>
+  <path d="M1282 448 H1306" stroke="#dc2626" stroke-width="2.2" marker-end="url(#arrRed)"/>
+
+  <!-- STEP 6A: APPROVE -> UMI ReqSettle -->
+  <g filter="url(#shadow)">
+    <rect x="1314" y="140" width="212" height="106" rx="10" fill="#ecfdf5" stroke="#10b981" stroke-width="1.8"/>
+    <circle cx="1331" cy="160" r="10" fill="#059669"/><text x="1331" y="164" text-anchor="middle" class="stepNum">6A</text>
+    <text x="1348" y="164" class="cardTitle" fill="#065f46">APPROVE</text>
+    <text x="1325" y="184" class="body">• Appends SHA-256 block edge</text>
+    <text x="1325" y="200" class="body">• Stages UMI settlement READY</text>
+    <text x="1325" y="218" class="mono">/api/umi/submit -&gt; Live</text>
+    <text x="1325" y="234" class="mono">Nfinite ReqSettle (STT3)</text>
+  </g>
+
+  <!-- STEP 6B: HOLD -> Analyst + ResolveHold -->
+  <g filter="url(#shadow)">
+    <rect x="1314" y="258" width="212" height="120" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.8"/>
+    <circle cx="1331" cy="278" r="10" fill="#d97706"/><text x="1331" y="282" text-anchor="middle" class="stepNum">6B</text>
+    <text x="1348" y="282" class="cardTitle" fill="#92400e">HOLD (Triage)</text>
+    <text x="1325" y="302" class="body">• Pauses settlement + creates</text>
+    <text x="1325" y="318" class="body">  Grounded / Gemini 2.5 Brief</text>
+    <text x="1325" y="336" class="body">• Analyst Approve or Reject</text>
+    <text x="1325" y="354" class="mono">TransactionGate:ResolveHold</text>
+    <text x="1325" y="369" class="mono">+ :review AuditTrail verify</text>
+  </g>
+
+  <!-- STEP 6C: BLOCK -> FraudRegistry Stop -->
+  <g filter="url(#shadow)">
+    <rect x="1314" y="390" width="212" height="106" rx="10" fill="#fef2f2" stroke="#ef4444" stroke-width="1.8"/>
+    <circle cx="1331" cy="410" r="10" fill="#dc2626"/><text x="1331" y="414" text-anchor="middle" class="stepNum">6C</text>
+    <text x="1348" y="414" class="cardTitle" fill="#991b1b">BLOCK (Veto)</text>
+    <text x="1325" y="434" class="body">• Stopped pre-settlement</text>
+    <text x="1325" y="450" class="body">• Payee hashed into shared</text>
+    <text x="1325" y="467" class="mono">FraudRegistry (blocklist)</text>
+    <text x="1325" y="484" class="lbl" fill="#b91c1c">Never hits UMI ReqSettle</text>
+  </g>
+
+  <!-- ===================================================================== -->
+  <!-- LANE 2: PARALLEL MLOPS, MLFLOW REPOSITORY & PSI DRIFT DEFENSE         -->
+  <!-- ===================================================================== -->
+  <rect x="20" y="532" width="1520" height="186" rx="14" fill="#ffffff" stroke="#93c5fd" stroke-width="1.5"/>
+  <rect x="20" y="532" width="1520" height="28" rx="14" fill="#e0f2fe"/>
+  <rect x="20" y="546" width="1520" height="14" fill="#e0f2fe"/>
+  <text x="38" y="551" class="laneTag" fill="#0369a1">LANE 2 · PARALLEL MLOPS: EBM TRAINING → MLFLOW REPOSITORY → SHADOW SCORING (&lt;0.2MS) → PSI DRIFT DEFENSE (STEPS 7A → 7D)</text>
+
+  <!-- 7A: Export + Train -->
+  <g filter="url(#shadow)">
+    <rect x="34" y="576" width="246" height="124" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.5"/>
+    <circle cx="52" cy="598" r="10" fill="#0284c7"/><text x="52" y="602" text-anchor="middle" class="stepNum">7A</text>
+    <text x="70" y="602" class="cardTitle">Offline EBM Training</text>
+    <text x="46" y="625" class="mono">export_training_data.cjs</text>
+    <text x="46" y="642" class="mono">train_ebm_challenger.py</text>
+    <text x="46" y="663" class="body">• 7,340 txns (2,155 fraud)</text>
+    <text x="46" y="681" class="body">• ROC-AUC 0.9988 · F1 0.9667</text>
+  </g>
+
+  <path d="M280 638 H310" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+
+  <!-- 7B: MLflow Model Repository -->
+  <g filter="url(#shadow)">
+    <rect x="318" y="576" width="276" height="124" rx="10" fill="#f0f9ff" stroke="#0284c7" stroke-width="1.6"/>
+    <circle cx="336" cy="598" r="10" fill="#0284c7"/><text x="336" y="602" text-anchor="middle" class="stepNum">7B</text>
+    <text x="354" y="602" class="cardTitle">MLflow Model Repository</text>
+    <text x="330" y="625" class="mono">sqlite:///data/mlflow.db</text>
+    <text x="330" y="644" class="body">• Tracks runs, Brier 0.0141,</text>
+    <text x="330" y="660" class="body">  PR-AUC 0.9970, model params</text>
+    <text x="330" y="680" class="mono">alias: challenger-shadow (v1)</text>
+  </g>
+
+  <path d="M594 638 H624" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+
+  <!-- 7C: Compiled JS EBM Shadow Scoring -->
+  <g filter="url(#shadow)">
+    <rect x="632" y="576" width="336" height="124" rx="10" fill="#ffffff" stroke="#0284c7" stroke-width="1.6"/>
+    <circle cx="650" cy="598" r="10" fill="#0284c7"/><text x="650" y="602" text-anchor="middle" class="stepNum">7C</text>
+    <text x="668" y="602" class="cardTitle">Shadow EBM Lookup (&lt;0.2ms)</text>
+    <text x="644" y="625" class="mono">ebm-model.json + ebm-challenger.cjs</text>
+    <text x="644" y="645" class="body">• Pure-JS additive lookup across 13 features</text>
+    <text x="644" y="663" class="body">• 1.1e-7 max diff vs Python EBM output</text>
+    <text x="644" y="681" class="body">• Runs alongside Step 4 without SLA impact</text>
+  </g>
+
+  <!-- Vertical Dashed Link Step 4 <-> Step 7C -->
+  <path d="M842 354 V568" fill="none" stroke="#0284c7" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrBlue)"/>
+  <text x="852" y="476" class="lbl" fill="#0369a1">Shadow benchmark</text>
+  <text x="852" y="490" class="lbl" fill="#0369a1">on 100% traffic</text>
+
+  <path d="M968 638 H998" stroke="#0284c7" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+
+  <!-- 7D: PSI Drift Monitor -> ModelGovernance Contract -->
+  <g filter="url(#shadow)">
+    <rect x="1006" y="576" width="520" height="124" rx="10" fill="#fffbeb" stroke="#f59e0b" stroke-width="1.6"/>
+    <circle cx="1024" cy="598" r="10" fill="#d97706"/><text x="1024" y="602" text-anchor="middle" class="stepNum">7D</text>
+    <text x="1042" y="602" class="cardTitle">Live PSI Drift Monitor → DRUNIX ModelGovernance</text>
+    <text x="1018" y="625" class="body">• Covariate PSI (festival_spike, slow_mule_split) + Champion/EBM score gap</text>
+    <text x="1018" y="644" class="body">• PSI &gt;= 0.25 DRIFT_ALERT triggers on-chain governance logging:</text>
+    <text x="1018" y="664" class="mono">ModelGovernance: RegisterModel · RecordDriftEvent · PromoteChallenger</text>
+    <text x="1018" y="682" class="body">• Prevents HOLD-queue selection bias before challenger promotion</text>
+  </g>
+
+  <!-- Vertical Link Step 7D -> Step 5 DRUNIX -->
+  <path d="M1139 576 V500 H1184 V366" fill="none" stroke="#d97706" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrAmber)"/>
+  <text x="1192" y="512" class="lbl" fill="#b45309">On-chain governance txns</text>
+
+  <!-- ===================================================================== -->
+  <!-- LANE 3: DPDP PRIVACY BOUNDARY, STORAGE & DETERMINISTIC AUDIT REPLAY   -->
+  <!-- ===================================================================== -->
+  <rect x="20" y="734" width="1520" height="180" rx="14" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5"/>
+  <rect x="20" y="734" width="1520" height="28" rx="14" fill="#f1f5f9"/>
+  <rect x="20" y="748" width="1520" height="14" fill="#f1f5f9"/>
+  <text x="38" y="753" class="laneTag" fill="#334155">LANE 3 · DPDP PRIVACY BOUNDARY, OFF-CHAIN STORAGE &amp; DETERMINISTIC AUDIT REPLAY (STEP 8)</text>
+
+  <!-- 8A: Off-Chain Private Storage -->
+  <g filter="url(#shadow)">
+    <rect x="34" y="778" width="486" height="120" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+    <circle cx="52" cy="800" r="10" fill="#475569"/><text x="52" y="804" text-anchor="middle" class="stepNum">8A</text>
+    <text x="70" y="804" class="cardTitle">Off-Chain Private Storage &amp; Snapshots</text>
+    <text x="46" y="827" class="body">• KeyDBStore profile cache + YugabyteGraphStore 4-hop ego graph</text>
+    <text x="46" y="845" class="body">• data/audit.jsonl stores featureSnapshot + SHA-256 hash chain</text>
+    <text x="46" y="865" class="mono">Raw customer PII NEVER leaves this off-chain privacy boundary</text>
+    <text x="46" y="882" class="mono">data/blocks · registry · umi · governance · ledger (.jsonl)</text>
+  </g>
+
+  <path d="M520 838 H550" stroke="#475569" stroke-width="2.2" marker-end="url(#arrSlate)"/>
+
+  <!-- 8B: Deterministic Audit Replay Engine -->
+  <g filter="url(#shadow)">
+    <rect x="558" y="778" width="452" height="120" rx="10" fill="#ffffff" stroke="#d97706" stroke-width="1.5"/>
+    <circle cx="576" cy="800" r="10" fill="#d97706"/><text x="576" y="804" text-anchor="middle" class="stepNum">8B</text>
+    <text x="594" y="804" class="cardTitle">Deterministic Audit Replay Engine</text>
+    <text x="570" y="827" class="mono">GET /api/audit/:id/replay (audit-replay.cjs)</text>
+    <text x="570" y="847" class="body">1. Verifies previousHash -&gt; hash SHA-256 chain continuity</text>
+    <text x="570" y="865" class="body">2. Recomputes SHA-256(featureSnapshot) == snapshotHash</text>
+    <text x="570" y="883" class="body">3. Re-runs policy verdict 1:1 to prove zero tampering</text>
+  </g>
+
+  <path d="M1010 838 H1040" stroke="#1d4ed8" stroke-width="2.2" marker-end="url(#arrBlue)"/>
+
+  <!-- 8C: 4 Go Chaincode Contracts -->
+  <g filter="url(#shadow)">
+    <rect x="1048" y="778" width="478" height="120" rx="10" fill="#eff6ff" stroke="#2563eb" stroke-width="1.6"/>
+    <circle cx="1066" cy="800" r="10" fill="#1d4ed8"/><text x="1066" y="804" text-anchor="middle" class="stepNum">8C</text>
+    <text x="1084" y="804" class="cardTitle">4 Go Smart Contracts (chaincode/trustmesh/)</text>
+    <text x="1060" y="827" class="mono">• TransactionGate.go : Evaluate · ResolveHold · ReadDecision</text>
+    <text x="1060" y="845" class="mono">• FraudRegistry.go   : Add · IsFlagged · Read (hashed IDs)</text>
+    <text x="1060" y="863" class="mono">• AuditTrail.go      : Immutable decision + :review logs</text>
+    <text x="1060" y="881" class="mono">• ModelGovernance.go : RegisterModel · RecordDrift · Promote</text>
+  </g>
 </svg>

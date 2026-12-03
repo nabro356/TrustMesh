@@ -30,11 +30,11 @@ TrustMesh operates as an **intelligent, blockchain-verified pre-settlement gate*
 
 ## 3. Architecture Diagram
 
-### Early-Exit AI Cascade & Settlement Flow
-![TrustMesh System Flow](docs/images/trustmesh-system-flow.svg)
+### Main Technical & Governance Architecture
+![TrustMesh Pre-Settlement AI Fraud Prevention and DRUNIX Governance Architecture](docs/images/trustmesh-technical-architecture.jpg)
 
-### Full End-to-End Technical Architecture
-![TrustMesh Detailed Technical Architecture](docs/images/trustmesh-technical-architecture.svg)
+### End-to-End Runtime & Early-Exit AI Flow
+![TrustMesh End-to-End Runtime Flow](docs/images/trustmesh-system-flow.svg)
 
 ---
 
