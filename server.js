@@ -638,7 +638,7 @@ function createApp() {
           from: intent.from,
           to: intent.to,
           amount: intent.amount,
-          remark: body.remark || `UMI ${intent.assetType} ${intent.settlementId}`,
+          remark: body.remark || '',
           newDevice: body.newDevice,
           newSim: body.newSim,
           impossibleTravel: body.impossibleTravel,

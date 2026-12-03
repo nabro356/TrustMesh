@@ -136,7 +136,8 @@ class UmiClient {
       body: JSON.stringify(intent.request),
     });
     if (!response.ok || data?.success === false) {
-      throw new UmiError(`UMI ReqSettle rejected the request (HTTP ${response.status}).`, 502);
+      const detail = data?.message || data?.error?.message || (typeof data?.error === 'string' ? data.error : '') || (Object.keys(data || {}).length ? JSON.stringify(data).slice(0, 350) : '');
+      throw new UmiError(`UMI ReqSettle rejected the request (HTTP ${response.status})${detail ? `: ${detail}` : '.'}`, 502);
     }
     return {
       provider: 'Nfinite UMI', status: 'SUBMITTED', settlementId,
