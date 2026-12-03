@@ -1,46 +1,106 @@
 # TrustMesh
 
-**Explainable pre-settlement fraud prevention for UPI and DvP rails — built on NPCI DRUNIX and Nfinite UMI.**
+### Pre-Settlement, Explainable Multi-Agent Fraud Prevention for UPI & DvP Rails — Powered by NPCI DRUNIX
 
-TrustMesh intercepts payments *before* settlement using a sub-5ms multi-agent scoring swarm, **Laya System 1** multilingual NLP for payment remarks, an **MLflow-registered Explainable Boosting Machine (EBM)** shadow challenger with live **PSI drift monitoring**, and **4 Go smart contracts on DRUNIX** that enforce policy and model governance without placing raw PII on-chain.
+**TrustMesh stops digital payment fraud *before* money leaves the account.** It fuses a **sub-5ms multi-agent risk cascade**, **Laya System 1 multilingual NLP**, an **MLflow-tracked Explainable Boosting Machine (EBM)** shadow challenger with live **PSI drift defense**, and **4 Go smart contracts on NPCI DRUNIX**—delivering cross-bank fraud intelligence, cryptographic audit replay, and zero raw PII on-chain.
 
+---
+
+## 1. The Pain Point
+
+India processes **20+ billion real-time UPI transactions a month**, yet existing fraud defenses break down across four structural gaps:
+
+1. **Reactive Post-Settlement Detection:** Most systems flag fraud *after* funds have already settled into mule accounts—forcing victims and banks into slow, low-recovery retroactive freezes.
+2. **Siloed Bank Visibility:** Each bank only sees its own leg of a transfer. Multi-bank mule rings (`SBI → HDFC → ICICI → Axis`), smurfing aggregation hubs, and cross-institution device farms remain invisible to any single institution.
+3. **Black-Box AI vs. Real-Time SLAs & RBI Explainability:** Heavy generative LLMs break sub-50ms payment latency SLAs, while opaque ML black boxes fail banking auditability—regulators and fraud analysts need exact, reproducible reason codes explaining *why* a payment was blocked.
+4. **Concept & Adversarial Drift:** Fraudsters continuously adapt (splitting amounts, slowing velocity, shifting to Hinglish/English social-engineering collect scams), while seasonal spikes (festivals) trigger false positives if models lack drift monitoring and challenger governance.
+
+---
+
+## 2. The Solution: TrustMesh
+
+TrustMesh operates as an **intelligent, blockchain-verified pre-settlement gate** sitting directly in front of settlement rails (both **UPI** and **Nfinite UMI DvP**):
+
+- **Stop Fraud Before Settlement:** Every payment passes through an `APPROVE` / `HOLD` / `BLOCK` policy gate *before* ledger finality (`TransactionGate:Evaluate`).
+- **Early-Exit Compute Cascade (`<5ms` Hot Path):** Routine transactions clear deterministically in Tier 1 without heavy model latency; Tier 2 (**Laya System 1**) activates only on payment remarks; Tier 3 (**Analyst Copilot**) synthesizes `HOLD` investigations asynchronously.
+- **Zero-Black-Box Explainability:** Both Champion scorers and the Shadow ML Challenger are natively additive—emitting exact signed Reason Codes (`R01`–`R20`) and a replayable `snapshotHash` (`GET /api/audit/:id/replay`).
+- **Shared Cross-Bank Consortium Intelligence:** Banks share pseudonymous mule hashes (`FraudRegistry`), tamper-evident decision audits (`AuditTrail`), and MLflow model/PSI drift logs (`ModelGovernance`) on **NPCI DRUNIX** without exposing customer PII.
+
+---
+
+## 3. Architecture Diagram
+
+### Early-Exit AI Cascade & Settlement Flow
 ![TrustMesh System Flow](docs/images/trustmesh-system-flow.svg)
 
----
-
-## Core Architecture Pillars
-
-| Pillar | What Is Implemented | Why It Matters for Banking & NPCI |
-|---|---|---|
-| **1. 3-Tier AI Cascade** | **Tier 1 (`<5ms`):** TVP, Behavioral Biometric & 2-hop Graph agents ([server/agents/](server/agents/))<br>**Tier 2 (`~500ms` CPU):** Laya System 1 (`ModernBERT-large` + `mmBERT-base`) for UPI remarks ([laya_service.py](server/ml/laya_service.py))<br>**Tier 3 (Async on `HOLD`):** Grounded Analyst Copilot + Gemini 2.5 Flash ([analyst-brief.cjs](server/governance/analyst-brief.cjs)) | Meets sub-50ms hot-path SLAs on routine transfers, catches English/Hinglish social-engineering lures via early-exit NLP, and speeds up human analyst triage on `HOLD` reviews. |
-| **2. Built-in Explainability** | Additive log-odds **Reason Codes (`R01`–`R20`)** with exact signed logit & probability deltas + compiled **EBM (GAM)** shape functions ([ebm-challenger.cjs](server/ml/ebm-challenger.cjs)) | Every block or hold carries mathematically exact feature attributions and a replayable `snapshotHash` (`GET /api/audit/:id/replay`) with zero post-hoc SHAP approximations. |
-| **3. MLflow + PSI Drift Lab** | EBM challenger trained on 7,340 rows, tracked & registered in **MLflow Model Repository** (`trustmesh-ebm-challenger@challenger-shadow`) + live **PSI Drift Monitor** ([drift-monitor.cjs](server/governance/drift-monitor.cjs)) | Simulates **Covariate Drift (`festival_spike`)** and **Adversarial Drift (`slow_mule_split`)** live, firing `DRIFT_ALERT` at `PSI >= 0.25` and anchoring events on-chain. |
-| **4. NPCI DRUNIX (4 Contracts)** | `TransactionGate.go`, `FraudRegistry.go`, `AuditTrail.go`, `ModelGovernance.go` ([chaincode/trustmesh/](chaincode/trustmesh/)) + KeyDB/YugabyteDB adapters ([server/storage/](server/storage/)) | Lite Peers endorse and re-verify `0.85`/`0.60` policy on-chain, `FraudRegistry` shares pseudonymous mule blocks across banks, and `ModelGovernance` audits MLflow releases & PSI drift—with zero raw PII on-chain. |
-
----
-
-## Technical Architecture
-
+### Full End-to-End Technical Architecture
 ![TrustMesh Detailed Technical Architecture](docs/images/trustmesh-technical-architecture.svg)
 
 ---
 
-## How to Run Locally
+## 4. Key Features
 
-Requires **Node.js 20+** (the main server uses zero external npm dependencies). Python **3.12+** (`.venv`) is used for the Laya NLP sidecar, EBM training, and MLflow UI.
+- **Interactive 4-Bank Knowledge Graph:** Visualizes synthetic accounts (`SBI`, `HDFC`, `ICICI`, `Axis`), merchants, directed payment edges, shared devices, SIM swaps, and 1–4 hop mule-ring neighborhoods.
+- **Real-Time Pre-Settlement Screening (`POST /api/transactions/analyze`):** Evaluates amount anomalies, velocity bursts, device/SIM swaps, impossible travel, robotic input, graph cycles, and optional UPI remark text in real time.
+- **Grounded Analyst Review Queue:** Held (`HOLD`) payments arrive with a structured **Analyst Brief** (primary risk drivers, mitigating factors, Laya NLP classification, shadow EBM score, and recommended next step) backed by optional **Gemini 2.5 Flash** executive prose (`advisoryOnly: true`). Approving commits settlement; rejecting permanently adds the payee to `FraudRegistry`.
+- **Deterministic Audit Replay (`GET /api/audit/:id/replay`):** Verifies SHA-256 hash-chain continuity, off-chain `featureSnapshot` integrity (`snapshotHash`), and exact policy verdict reproducibility.
+- **Live Model & PSI Drift Stress Lab:** Monitor rolling Population Stability Index (PSI) across features and trigger 1-click **Festival Spike (Covariate Drift)** or **Slow-Mule Split (Adversarial Drift)** simulations live.
+- **Nfinite UMI DvP Pre-Settlement Gate:** Screens `InterLedgerContract` (`STT3` / `SI13`) settlement instructions, staging **only `APPROVE`** outcomes for explicit `ReqSettle` submission.
 
-### Option A — Quick Workbench Start (UI + EBM Challenger + PSI Drift Lab)
+---
 
-```powershell
-$env:TRUSTMESH_DRUNIX_MODE = 'off'
-npm start
-```
+## 5. Our Modelling & Explainability Engine
 
-Open **[http://127.0.0.1:4173](http://127.0.0.1:4173)**. *(Set `$env:TRUSTMESH_TRANSACTIONS = '10000'` for faster startup on laptops; default is `300,000` synthetic transactions.)*
+TrustMesh pairs **fast deterministic domain agents**, **non-autoregressive System 1 transformers**, **glassbox Generalized Additive Models (EBM)**, and **grounded LLM synthesis**:
 
-### Option B — Full Stack with Laya System 1 NLP & MLflow UI
+| Layer / Model | Technology & Implementation | Latency & Role | Explainability & Output |
+|---|---|---|---|
+| **Tier 1 · TVP Agent** | Calibrated additive log-odds model ([transaction-pattern.cjs](server/agents/transaction-pattern.cjs)) | `<1ms` CPU · 100% of traffic | User-normalized `amountRatio` (`R06`), 2-min velocity (`R08`), off-hours (`R09`) with exact logit & probability deltas. |
+| **Tier 1 · Behavioral Biometric Agent** | Calibrated additive log-odds model ([behavioral-biometric.cjs](server/agents/behavioral-biometric.cjs)) | `<1ms` CPU · 100% of traffic | New device (`R01`), SIM swap (`R02`), impossible travel `>500 km/h` (`R03`), robotic cadence (`R04`), shared device farm (`R05`). |
+| **Tier 1 · Graph Network Agent** | 3+ hop DFS cycle detector + 2-hop risk propagation ([graph-network.cjs](server/agents/graph-network.cjs)) | `<3ms` CPU · 100% of traffic | Closed cross-bank mule loops (`R07`), sender fan-in (`R10`), pass-through relay (`R11`), new accounts (`R12`), registry hits (`R13`), neighbor propagation (`R14`). |
+| **Tier 1 · Policy Orchestrator** | Deterministic veto & blend gate ([orchestrator.cjs](server/agents/orchestrator.cjs)) | `<0.1ms` | `max > 0.85 → BLOCK`, `0.6·max + 0.4·mean > 0.60 → HOLD`, else `APPROVE` (`trustmesh-policy-v2.0`). |
+| **Tier 2 · Laya System 1 NLP** | ConvAI **Laya** (`ModernBERT-large` 421M + `laya-multilingual` `mmBERT-base` 322M) via FastAPI ([laya_service.py](server/ml/laya_service.py)) | `~500ms` warm CPU · Early-exit on remark text only | Single-pass English & Hinglish scam classification (`kyc_or_account_block_scam`, `fake_refund_or_collect_lure`, `urgency_or_authority_coercion`, `investment_or_task_scam`) → `R20_SCAM_TEXT_INTENT`. |
+| **Shadow ML · EBM Challenger + MLflow** | Microsoft `interpret` **`ExplainableBoostingClassifier`** (GAM + 6 pairwise interactions) tracked in **MLflow Model Repository** ([train_ebm_challenger.py](scripts/train_ebm_challenger.py)) | `<0.2ms` compiled Node lookup ([ebm-challenger.cjs](server/ml/ebm-challenger.cjs)) | Trained on 7,340 rows (4 fraud archetypes + noisy borderline cohorts): **`ROC-AUC 0.9988` · `PR-AUC 0.9970` · `F1 0.9667` · `Brier 0.0141`** (`0.00000011` lookup parity). Exposes native per-feature shape curves without SHAP. |
+| **Tier 3 · Analyst Copilot** | Grounded evidence synthesizer + optional **Google Gemini (`gemini-2.5-flash`)** ([analyst-brief.cjs](server/governance/analyst-brief.cjs)) | Async on `HOLD` only (`advisoryOnly: true`) | Converts verified Reason Codes, Laya tags, and graph evidence into plain-English analyst triage briefs. |
 
-Run each in a separate terminal:
+### Drift Defense & MLOps Lifecycle
+- **MLflow Model Registry (`sqlite:///data/mlflow.db` + `mlruns/`):** Versions every training run, hyperparameters, evaluation metrics, serialized sklearn/interpret model (`trustmesh-ebm-challenger@challenger-shadow`), and compiled JSON artifact.
+- **Rolling PSI Monitor:** Tracks covariate shifts (`amountRatio`, `behaviorScore`, `graphScore`) and Champion-vs-Challenger divergence (`<0.10` Stable · `0.10–0.25` Shift · `>=0.25` Drift Alert).
+- **Retraining Governance:** Guards against `HOLD`-queue selection bias and delayed 1930/chargeback labels before promoting any challenger via DRUNIX `ModelGovernance:PromoteChallenger`.
+
+---
+
+## 6. How DRUNIX Was Used
+
+TrustMesh integrates directly with **NPCI's DRUNIX** permissioned blockchain architecture across four smart contracts and a DPDP-aligned privacy boundary:
+
+1. **Lite Peer vs. Committing Peer Execution:** Pre-settlement validation (`TransactionGate:Evaluate`) executes on horizontally scalable stateless **Lite Peers** during endorsement, while **Committing Peers** finalize only validated decisions and audit state.
+2. **KeyDB & YugabyteDB Architecture:** Local adapters in [server/storage/](server/storage/) (`KeyDBStore`, `YugabyteGraphStore`) mirror DRUNIX's private bank-level **KeyDB** transient profile cache and **YugabyteDB** distributed SQL cross-bank graph store.
+3. **Four Go Chaincode Contracts ([chaincode/trustmesh/](chaincode/trustmesh/)):**
+   - **[TransactionGate (`transaction_gate.go`)](chaincode/trustmesh/transaction_gate.go):** Independently checks `FraudRegistry`, re-verifies the `0.85` veto / `0.60` hold deterministic math across peers (`Evaluate`), commits analyst resolutions (`ResolveHold`), prevents duplicate transaction replay, and records `policyVersion`, `challengerVersion`, `snapshotHash`, `reasonCodes`, and `resolutionTier`.
+   - **[FraudRegistry (`fraud_registry.go`)](chaincode/trustmesh/fraud_registry.go):** Shared cross-bank pseudonymous blocklist (`registry:<hash>`) updated automatically on `BLOCK` and rejected `HOLD` reviews.
+   - **[AuditTrail (`audit_trail.go`)](chaincode/trustmesh/audit_trail.go):** Tamper-evident decision and review audit ledger stamped with `actorOrg` MSP identity and ledger consensus timestamps.
+   - **[ModelGovernance (`model_governance.go`)](chaincode/trustmesh/model_governance.go):** Registers MLflow model manifests (`RegisterModel`), records PSI drift breaches (`RecordDriftEvent`), and audits challenger promotions (`PromoteChallenger`).
+4. **Mandatory Readback & DPDP Privacy:** In `TRUSTMESH_DRUNIX_MODE=required`, [drunix-client.cjs](server/ledger/drunix-client.cjs) hashes party IDs (`SHA-256` / `HMAC-SHA-256`), keeps raw features off-chain (`data/audit.jsonl`), and queries back **both** `TransactionGate:ReadDecision` and `AuditTrail:Read` before confirming settlement clearance.
+
+---
+
+## 7. Tech Stack
+
+| Domain | Technologies Used |
+|---|---|
+| **Frontend Workbench** | Vanilla HTML5, CSS3, ES6 JavaScript, interactive SVG Knowledge Graph (`public/`) |
+| **Backend API & Graph Engine** | **Node.js 20+** (zero external npm dependencies), `node:http`, `node:crypto`, `node:test`, `TrustMeshStore` |
+| **Real-Time Risk & Graph Scoring** | Additive log-odds domain agents, DFS cycle detection, 2-hop graph propagation, deterministic policy orchestrator |
+| **ML, NLP & MLOps** | **Python 3.12**, **Microsoft Interpret (`ExplainableBoostingClassifier`)**, **MLflow 3.18** (`sqlite` Model Registry), **ConvAI Laya System 1** (`ModernBERT-large` & `mmBERT-base`), **FastAPI / Uvicorn**, **Google Gemini 2.5 Flash** (optional analyst brief polish), **scikit-learn**, **PyTorch**, **Transformers** |
+| **Blockchain & Smart Contracts** | **NPCI DRUNIX** (Hyperledger Fabric fork), **Go 1.23** (`fabric-contract-api-go/v2`), `KeyDB` & `YugabyteDB` adapters, gRPC Protobuf contract (`api/agent.proto`) |
+| **Settlement Rail Integration** | **Nfinite UMI** DvP Sandbox (`InterLedgerContract` `STT3` / `SI13` `ReqSettle` + SBI RTSP health probe) |
+
+---
+
+## 8. Quick Start & NPCI Sandbox Testing
+
+### Local Workbench + Laya NLP + MLflow UI
 
 ```powershell
 # Terminal 1: Laya Multilingual NLP Sidecar (http://127.0.0.1:4175)
@@ -54,21 +114,15 @@ npm start
 npm run mlflow:ui
 ```
 
-### Run Automated Tests & Retrain EBM
+Run automated tests or retrain & register the EBM model:
 
 ```powershell
-npm test           # Runs 7 end-to-end tests (scenarios, replay, PSI drift, UMI gate, Laya R20)
-npm run ml:export  # Exports labeled features to data/training-features.jsonl
-npm run ml:train   # Trains EBM, logs to MLflow Model Registry, updates server/ml/ebm-model.json
+npm test           # 7 end-to-end tests via node:test
+npm run ml:export  # Export labeled features to data/training-features.jsonl
+npm run ml:train   # Train EBM, log to MLflow, compile server/ml/ebm-model.json
 ```
 
----
-
-## How to Test on NPCI Sandboxes
-
-### 1. Test on NPCI Nfinite UMI Sandbox (`sandbox.nfinite.in/umi5000/umi-playground`)
-
-TrustMesh acts as an **`APPROVE`-only pre-settlement risk gate** in front of UMI `ReqSettle`:
+### Test on NPCI Nfinite UMI Sandbox (`sandbox.nfinite.in/umi5000/umi-playground`)
 
 ```powershell
 $env:TRUSTMESH_DRUNIX_MODE = 'off'
@@ -78,17 +132,13 @@ $env:UMI_RISK_PARTY_MAP = '{"org2@wcbdc.in":"acc_000001","org1@wcbdc.in":"acc_00
 npm start
 ```
 
-1. **Verify Sandbox Health:** Open [http://127.0.0.1:4173/api/umi/health](http://127.0.0.1:4173/api/umi/health) — when your host can reach `sandbox.nfinite.in`, it returns `200 OK` (`{"org_id":"sbi","status":"ok"}`).
-2. **Get a Live Payload:** Open [https://sandbox.nfinite.in/umi5000/umi-playground](https://sandbox.nfinite.in/umi5000/umi-playground) → **API Explorer** → **ReqSettle (`STT3`)** and copy a valid JSON request body *(or click **Load sample STT3 body** in TrustMesh to test preflight locally)*.
-3. **Screen (`POST /api/umi/preflight`):** Expand **Screen a UMI DvP settlement** in TrustMesh, match `SETTLEMENT ID`, `ASSET TYPE`, and `USE CASE ID`, paste the JSON body, and click **Run risk gate**:
-   - **`APPROVE`** → stages as `READY` in the **UMI settlements** tab.
-   - **`HOLD`** → pauses in **Review queue** until an analyst approves (`ResolveHold`).
-   - **`BLOCK`** → halts immediately; never staged or submitted.
-4. **Submit (`POST /api/umi/submit`):** Open **UMI settlements** and click **Submit ReqSettle** to dispatch to `sandbox.nfinite.in` *(note: live UMI validation requires full Playground settlement IDs & pre-negotiated bond/asset state; minimal skeletons return HTTP 400)*.
+1. Verify sandbox connectivity at [http://127.0.0.1:4173/api/umi/health](http://127.0.0.1:4173/api/umi/health) (`200 OK` → `{"org_id":"sbi","status":"ok"}`).
+2. Copy a `ReqSettle` (`STT3`) JSON body from **UMI Playground → API Explorer → ReqSettle** (or click **Load sample STT3 body** to test preflight locally).
+3. Expand **Screen a UMI DvP settlement**, click **Run risk gate** (`POST /api/umi/preflight`), then submit staged `APPROVE` items in **UMI settlements** (`POST /api/umi/submit`).
 
-### 2. Test on NPCI DRUNIX Test Network (WSL / Linux / CI)
+### Test on NPCI DRUNIX Test Network (WSL / Linux / CI)
 
-Deploy `chaincode/trustmesh` (containing `TransactionGate`, `FraudRegistry`, `AuditTrail`, and `ModelGovernance`) to channel `mychannel` under chaincode name `trustmesh`, then run from the environment with DRUNIX `peer` CLI access:
+Deploy `chaincode/trustmesh` (all 4 contracts) to channel `mychannel` under chaincode name `trustmesh`, then run from your DRUNIX `peer` CLI environment:
 
 ```bash
 TRUSTMESH_DRUNIX_MODE=required \
@@ -98,15 +148,11 @@ DRUNIX_CHAINCODE=trustmesh \
 npm start
 ```
 
-- Every screening call invokes `TransactionGate:Evaluate` and verifies readback from `TransactionGate:ReadDecision` and `AuditTrail:Read`.
-- Drift breaches (`PSI >= 0.25`) and challenger registration invoke `ModelGovernance:RecordDriftEvent` and `ModelGovernance:RegisterModel`.
-- A public CI smoke run on the [Yaashu2003/drunix fork](https://github.com/Yaashu2003/drunix) ([run 44453878225](https://github.com/Yaashu2003/drunix/actions/runs/44453878225)) verified `APPROVE`, `HOLD`, and `BLOCK` end-to-end via `scripts/drunix-ledger-smoke.sh`.
+See the verified GitHub Actions smoke run ([44453878225](https://github.com/Yaashu2003/drunix/actions/runs/44453878225)) exercising `scripts/drunix-ledger-smoke.sh` on the [Yaashu2003/drunix fork](https://github.com/Yaashu2003/drunix).
 
 ---
 
-## Try These Live Demo Scenarios
-
-Enter these in **Screen a payment** at `http://127.0.0.1:4173`:
+## 9. Demo Scenarios & Screenshots
 
 | Scenario | Sender → Payee | Amount | Signals / Remark | Expected Outcome |
 |---|---|---:|---|---|
@@ -114,7 +160,7 @@ Enter these in **Screen a payment** at `http://127.0.0.1:4173`:
 | **2. New device & SIM** | `acc_000001` → `mer_001` | ₹1,500 | `newDevice`, `newSim` | **HOLD** (`R01_NEW_DEVICE`, `R02_SIM_SWAP` + Analyst Brief) |
 | **3. Mule-ring transfer** | `mule_01_a` → `mule_01_b` | ₹9,850 | All 4 signals | **BLOCK** (`R07_MULE_CYCLE_3HOP`, added to `FraudRegistry`) |
 | **4. Scam remark** *(with `laya:serve`)* | `acc_000001` → `mer_001` | ₹750 | Remark: `"URGENT KYC suspended verify immediately"` | **BLOCK** (`TIER_2_LAYA_NLP`, `R20_SCAM_TEXT_INTENT`) |
-| **5. Drift & Audit Replay** | **Model & drift** / **Audit trail** | — | Click **Simulate Festival Spike** / **Replay & Verify** | **PSI >= 0.25** triggers `DRIFT_ALERT`; replay verifies `snapshotHash` |
+| **5. Drift & Audit Replay** | **Model & drift** / **Audit trail** | — | **Simulate Festival Spike** / **Replay & Verify** | **PSI >= 0.25** triggers `DRIFT_ALERT`; replay verifies `snapshotHash` |
 
 <details>
 <summary><strong>View UI Screenshots (Scenario 1 APPROVE · Scenario 2 HOLD · Scenario 3 BLOCK)</strong></summary>
@@ -130,36 +176,27 @@ Enter these in **Screen a payment** at `http://127.0.0.1:4173`:
 
 </details>
 
----
-
-## API & Repository Reference
-
 <details>
-<summary><strong>View All API Endpoints & Directory Structure</strong></summary>
+<summary><strong>View Full API Endpoints & Directory Map</strong></summary>
 
 ### HTTP API Endpoints
+- `GET /api/health`, `/api/overview`, `/api/graph?focus=...&hops=...`, `/api/entities/:id`, `/api/search?q=...`
+- `GET /api/transactions`, `/api/reviews`, `/api/registry`, `/api/audit`, `/api/audit/:id/replay`, `/api/blocks`, `/api/ledger`
+- `GET /api/governance/overview`, `/api/laya/health`
+- `GET /api/umi/status`, `/api/umi/health`, `/api/umi/pending`, `/api/umi/records`
+- `POST /api/transactions/analyze`, `/api/reviews/:id`, `/api/reviews/reject`
+- `POST /api/governance/drift-simulate`, `/api/governance/register-model`
+- `POST /api/umi/preflight`, `/api/umi/submit`
 
-| Endpoint | Method | Description |
-|---|---|---|
-| `/api/health`, `/api/overview` | `GET` | Service status, dataset counts, policy version, EBM & PSI overview |
-| `/api/graph?focus=...&hops=...`, `/api/entities/:id`, `/api/search?q=...` | `GET` | Ego-network subgraph, node inspection, and entity search |
-| `/api/transactions/analyze` | `POST` | Runs Champion, optional Laya NLP, Shadow EBM, DRUNIX commit, Reason Codes + brief |
-| `/api/reviews`, `/api/reviews/:id`, `/api/reviews/reject` | `GET` / `POST` | Review queue with Analyst Briefs + `TransactionGate:ResolveHold` |
-| `/api/audit`, `/api/audit/:id/replay` | `GET` | Audit log + deterministic verification of chain hash, `snapshotHash`, and verdict |
-| `/api/governance/overview`, `/api/laya/health` | `GET` | Champion vs. EBM metrics, MLflow lineage, shape curves, PSI & Laya status |
-| `/api/governance/drift-simulate`, `/api/governance/register-model` | `POST` | Run `festival_spike` / `slow_mule_split` / `reset` and register model on DRUNIX |
-| `/api/umi/status`, `/api/umi/health`, `/api/umi/pending`, `/api/umi/records` | `GET` | UMI configuration, RTSP health check, staged requests, and status history |
-| `/api/umi/preflight`, `/api/umi/submit` | `POST` | Screen `ReqSettle` (`STT3`/`SI13`) before explicit UMI sandbox submission |
-
-### Directory Map
+### Directory Structure
 - `server.js` — HTTP API, synthetic network boot, Early-Exit Cascade, DRUNIX/UMI orchestration, static UI host
 - `server/data-store.cjs` — Deterministic 300k-transaction 4-bank network (`mule-ring`, `smurf-hub`, `device-farm`, `sim-swap`)
 - `server/agents/` — `transaction-pattern.cjs`, `behavioral-biometric.cjs`, `graph-network.cjs`, `orchestrator.cjs`, `reason-codes.cjs`
 - `server/ml/` — `ebm-challenger.cjs`, `ebm-model.json`, `laya_service.py`, `laya-client.cjs`
 - `server/governance/` — `audit-replay.cjs`, `drift-monitor.cjs`, `drift-simulator.cjs`, `analyst-brief.cjs`
-- `server/ledger/` — `drunix-client.cjs` and `umi-client.cjs`
-- `server/storage/` — `keydb.cjs` and `yugabyte-graph.cjs` development adapters
-- `chaincode/trustmesh/` — Go contracts (`transaction_gate.go`, `fraud_registry.go`, `audit_trail.go`, `model_governance.go`, `models.go`, `main.go`)
+- `server/ledger/` — `drunix-client.cjs`, `umi-client.cjs`
+- `server/storage/` — `keydb.cjs`, `yugabyte-graph.cjs`
+- `chaincode/trustmesh/` — `transaction_gate.go`, `fraud_registry.go`, `audit_trail.go`, `model_governance.go`, `models.go`, `main.go`
 - `scripts/` — `export_training_data.cjs`, `train_ebm_challenger.py`, `benchmark_laya.py`, `drunix-ledger-smoke.sh`
 - `tests/trustmesh.test.js` — End-to-end `node:test` verification suite
 
