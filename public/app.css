@@ -5,3 +5,25 @@
 .entity-strip{min-height:43px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 15px;border-top:1px solid #eff1f5;color:#718094;font-size:10px}.entity-placeholder{color:#9aa4b1}.entity-detail{display:flex;align-items:center;gap:10px;min-width:0}.entity-detail strong{color:#34445e;font-size:10px}.entity-detail .entity-id{font:9px var(--mono);color:#8995a5}.entity-risk{font:9px var(--mono);color:#68788d}.entity-actions{display:flex;gap:5px;white-space:nowrap}.entity-actions button{border:1px solid #dce3ed;background:#fff;color:#4363aa;border-radius:4px;padding:5px 7px;font-size:9px}.entity-actions button:hover{background:#f3f6ff}.entity-strip>#entity-actions{margin-left:auto}
 .umi-gate-details{margin-top:15px;padding:10px;border:1px solid #e5eaf2;border-radius:7px;background:#fafbfd}.umi-gate-details summary{cursor:pointer;color:#34496d;font-size:10px;font-weight:600}.umi-help{margin:8px 0;color:#79869a;font-size:9px;line-height:1.5}.umi-input,.umi-request{width:100%;border:1px solid #dfe4eb;border-radius:5px;padding:8px;font:10px var(--mono);color:var(--ink);background:white}.umi-input{height:31px}.umi-request{resize:vertical;min-height:105px;font-size:9px}.umi-gate-details .field-label{margin-top:9px}.umi-gate-details .primary-button{margin-top:8px}.umi-gate-details .form-note{min-height:12px;justify-content:flex-start;font-size:9px}.umi-status-ready{color:var(--green)!important}.umi-status-off{color:var(--amber)!important}
 .tabs{overflow-x:auto;min-width:0;scrollbar-width:thin}
+.code-pill{display:inline-flex;align-items:center;gap:4px;border:1px solid #dde3ee;background:#f7f9fd;color:#2e4369;border-radius:4px;padding:2px 6px;margin:1px 3px 1px 0;font:500 9px var(--mono)}
+.code-pill b{color:var(--red)}
+.tier-badge{display:inline-flex;align-items:center;border-radius:4px;padding:2px 6px;font:600 8px var(--mono);background:#edf2ff;color:#2c52b5}
+.tier-badge.laya{background:#f3edff;color:#6237b5}
+.tier-badge.hold{background:var(--amber-bg);color:var(--amber)}
+.brief-box{margin-top:6px;padding:8px 10px;border:1px solid #e6ebf2;border-radius:6px;background:#f9fbfe;white-space:normal;min-width:300px;max-width:440px;font-size:10px;line-height:1.45;color:#3d4d63}
+.brief-box strong{color:#1d2b44}
+.gov-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;padding:16px}
+.gov-card{border:1px solid var(--line);border-radius:8px;padding:14px;background:#fafbfd}
+.gov-card h3{margin:0 0 6px;font:700 13px var(--display);color:var(--ink)}
+.gov-card p{margin:0 0 10px;font-size:11px;color:var(--muted);line-height:1.45}
+.gov-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.gov-actions button{border:1px solid #d7dfec;background:#fff;color:#2b4372;border-radius:6px;padding:6px 10px;font:600 10px var(--sans)}
+.gov-actions button:hover{background:#edf2ff;border-color:#9bb3f2}
+.gov-actions button.primary{background:#2854c5;color:#fff;border-color:#2854c5}
+.shape-bars{display:flex;align-items:flex-end;gap:2px;height:28px;margin-top:6px}
+.shape-bar{flex:1;min-width:3px;border-radius:2px 2px 0 0;background:#6c8ee8}
+.shape-bar.neg{background:#3bb38c}
+.shape-bar.pos{background:#d65467}
+.replay-banner{margin:12px 16px 0;padding:10px 12px;border:1px solid #cde7dc;background:#f1fbf6;border-radius:7px;font-size:11px;color:#174c39;display:flex;justify-content:space-between;align-items:center;gap:12px}
+.replay-banner.fail{border-color:#f2c9d0;background:#fff4f5;color:#8c1d30}
+@media(max-width:900px){.gov-grid{grid-template-columns:1fr}}

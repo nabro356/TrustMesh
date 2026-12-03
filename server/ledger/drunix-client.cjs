@@ -139,10 +139,12 @@ class DrunixClient {
 
   async commitDecision(result) {
     if (!this.enabled) return { verified: false, mode: 'off', provider: 'DRUNIX' };
+    const senderHash = result.senderHash || `sha256:${createHash('sha256').update(result.from).digest('hex')}`;
+    const receiverHash = result.receiverHash || `sha256:${createHash('sha256').update(result.to).digest('hex')}`;
     const attestation = {
       transactionId: result.id,
-      senderHash: `sha256:${createHash('sha256').update(result.from).digest('hex')}`,
-      receiverHash: `sha256:${createHash('sha256').update(result.to).digest('hex')}`,
+      senderHash,
+      receiverHash,
       amountPaise: Math.round(result.amount * 100),
       verdict: result.verdict,
       tvp: result.agents.tvp.score,
@@ -151,6 +153,11 @@ class DrunixClient {
       reason: result.reason,
       issuerOrg: 'Org1MSP',
       createdAt: result.at,
+      policyVersion: result.policyVersion,
+      challengerVersion: result.challenger?.modelVersion || undefined,
+      snapshotHash: result.snapshotHash || undefined,
+      reasonCodes: (result.reasonCodes || []).slice(0, 6).map(item => item.code),
+      resolutionTier: result.resolutionTier || undefined,
     };
 
     await this.invoke('TransactionGate:Evaluate', [JSON.stringify(attestation)]);
@@ -169,8 +176,24 @@ class DrunixClient {
       channel: this.channel, chaincode: this.chaincode,
       transactionId: result.id, verdict: decision.verdict,
       reason: decision.reason, auditId: audit.id, actorOrg: audit.actorOrg,
+      snapshotHash: decision.snapshotHash || result.snapshotHash || null,
+      reasonCodes: decision.reasonCodes || attestation.reasonCodes,
       verifiedAt: this.lastVerifiedAt,
     };
+  }
+
+  async registerModel(manifest) {
+    if (!this.enabled) return { verified: false, mode: 'off', provider: 'DRUNIX', modelId: manifest.modelId };
+    await this.invoke('ModelGovernance:RegisterModel', [JSON.stringify(manifest)]);
+    const saved = await this.queryWithRetry('ModelGovernance:ReadModel', [manifest.modelId]);
+    return { verified: true, provider: 'DRUNIX', channel: this.channel, chaincode: this.chaincode, manifest: saved };
+  }
+
+  async recordDriftEvent(event) {
+    if (!this.enabled) return { verified: false, mode: 'off', provider: 'DRUNIX', eventId: event.eventId };
+    await this.invoke('ModelGovernance:RecordDriftEvent', [JSON.stringify(event)]);
+    const saved = await this.queryWithRetry('ModelGovernance:ReadDriftEvent', [event.eventId]);
+    return { verified: true, provider: 'DRUNIX', channel: this.channel, chaincode: this.chaincode, event: saved };
   }
 
   async resolveHold(item, verdict, reason) {

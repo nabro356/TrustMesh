@@ -5,7 +5,11 @@
   "description": "TrustMesh pre-settlement UPI fraud screening prototype",
   "scripts": {
     "start": "node server.js",
-    "start:dev": "node --watch server.js"
+    "start:dev": "node --watch server.js",
+    "test": "node --test tests/*.test.js",
+    "ml:export": "node scripts/export_training_data.cjs",
+    "ml:train": ".venv\\Scripts\\python.exe -u scripts/train_ebm_challenger.py",
+    "laya:serve": ".venv\\Scripts\\python.exe server/ml/laya_service.py"
   },
   "engines": {
     "node": ">=20"

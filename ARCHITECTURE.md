@@ -17,10 +17,12 @@ At startup, `server/data-store.cjs` generates synthetic accounts, merchants, dev
 | UI | `public/app.js` | Sends sender, payee, amount and selected signals; requests graph/search data | Form request and graph view |
 | API boundary | `POST /api/transactions/analyze` in `server.js` | Validates the body and resolves the sender/payee against seeded entities | Normalized synthetic transaction |
 | Feature context | `server/data-store.cjs` | Loads account profile, recent payment history, device/SIM and neighborhood edges | Agent feature context |
-| Parallel risk analysis | `server/agents/transaction-pattern.cjs`, `behavioral-biometric.cjs`, `graph-network.cjs` | Scores transaction behavior, identity signals and network structure independently | Three scores with reason lists |
+| Parallel risk analysis | `server/agents/*.cjs` + `reason-codes.cjs` | Scores TVP, behavior, and graph independently with exact additive reason codes (`R01`–`R15`) | Three scores + exact logit/probability attributions |
+| Tier 2 NLP (Early-exit) | `server/ml/laya_service.py` + `laya-client.cjs` | Invoked only when a UPI payment remark is present; evaluates scam/coercion intent via Laya System 1 | Optional `R20_SCAM_TEXT_INTENT` signal |
+| Shadow ML Challenger & Drift | `server/ml/ebm-challenger.cjs` + `server/governance/drift-monitor.cjs` | Runs trained EBM/GAM challenger in shadow mode and updates rolling PSI drift metrics | Challenger comparison + PSI status |
 | Policy | `server/agents/orchestrator.cjs` | Applies the maximum-score veto and blended-risk thresholds | `APPROVE`, `HOLD` or `BLOCK` |
-| Local response | `server.js`, `data/` | Updates recent decisions, held queue or block journal and audit/registry records | JSON response, updated tabs and graph |
-| Ledger integration | `server/ledger/drunix-client.cjs` + `chaincode/trustmesh/` | Submits each screening and review, then verifies on-chain readback | Transaction gate, fraud registry, and audit entries |
+| Local response & replay | `server.js`, `server/governance/audit-replay.cjs`, `data/` | Computes `snapshotHash`, grounded analyst brief, and append-only audit/block/governance logs | JSON response + deterministic replay verification |
+| Ledger integration | `server/ledger/drunix-client.cjs` + `chaincode/trustmesh/` | Submits screening, review, and `ModelGovernance` events (`ModelManifest`, `DriftEvent`), then verifies readback | Transaction gate, fraud registry, model governance, and audit entries |
 | UMI settlement gate | `server/ledger/umi-client.cjs` | Screens the SI13 payment before staging `ReqSettle`; explicit submit action only for APPROVE | UMI async request status (not final-settlement proof) |
 
 ### System boundaries
@@ -41,8 +43,10 @@ At startup, `server/data-store.cjs` generates synthetic accounts, merchants, dev
 | Behavioral agent | `server/agents/behavioral-biometric.cjs` | Scores new device/SIM, impossible travel, scripted interaction and device sharing. |
 | Graph/network agent | `server/agents/graph-network.cjs` | Evaluates payment cycles, fan-in, pass-through behavior, shared-device links and two-hop risk propagation over the entity graph. |
 | Decision orchestrator | `server/agents/orchestrator.cjs` | Blends the three scores. Any maximum score above 0.85 vetoes to `BLOCK`; otherwise blended risk above 0.60 becomes `HOLD`; remaining payments are `APPROVE`. |
-| Local storage adapters | `server/storage/` and `data/` | In-memory KeyDB-like profile and graph adapters support the prototype. Local decisions, reviews and audit/registry records persist under `data/` (ignored by Git). These are not deployed KeyDB/YugabyteDB services. |
-| Ledger contracts | `chaincode/trustmesh/*.go` | Go chaincode defines `TransactionGate`, `FraudRegistry`, and `AuditTrail`. `Evaluate` checks score ranges and deterministic policy, checks the registry, prevents duplicate transaction IDs, and writes the decision and audit record to ledger state. |
+| Explainable ML & Laya NLP | `server/ml/`, `scripts/train_ebm_challenger.py` | Trained Explainable Boosting Machine (EBM/GAM) runs in shadow mode alongside Champion; optional Laya System 1 sidecar (`laya_service.py`) screens UPI payment remarks when present. |
+| Governance & Drift | `server/governance/`, `server/agents/reason-codes.cjs` | Emits banking reason codes with exact additive attributions, versioned replayable audit snapshots (`snapshotHash`), grounded analyst briefs, and PSI drift monitoring/simulation. |
+| Local storage adapters | `server/storage/` and `data/` | In-memory KeyDB-like profile and graph adapters support the prototype. Local decisions, reviews, governance events and audit/registry records persist under `data/` (ignored by Git). |
+| Ledger contracts | `chaincode/trustmesh/*.go` | Go chaincode defines `TransactionGate`, `FraudRegistry`, `AuditTrail`, and `ModelGovernance`. `Evaluate` checks score ranges, deterministic policy, registry, and stores `policyVersion`, `snapshotHash`, and `reasonCodes`; `ModelGovernance` records model manifests and PSI drift alerts. |
 | DRUNIX network integration | `server/ledger/`, `drunix-platform/` fork + GitHub Actions workflow | The Node adapter invokes chaincode and queries committed state; workflow runs provide a clean temporary network. No real payments move. |
 
 ## Knowledge graph

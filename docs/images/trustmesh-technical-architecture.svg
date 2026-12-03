@@ -1,89 +1,169 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1160" role="img" aria-labelledby="title desc">
-<title id="title">TrustMesh technical architecture</title>
-<desc id="desc">Technical pipeline from browser UI through Node API, synthetic data and three risk agents, decision policy, DRUNIX chaincode and AuditTrail readback, plus an APPROVE-only UMI settlement gate.</desc>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1280" role="img" aria-labelledby="title desc">
+<title id="title">TrustMesh v2 Technical Architecture</title>
+<desc id="desc">Pre-settlement UPI fraud screening pipeline: Analyst Workbench, Node API, 3-agent explainable Champion, Tier 2 Laya NLP early-exit sidecar, EBM Shadow Challenger and PSI Drift Lab, DRUNIX chaincode governance, and APPROVE-only UMI settlement gate.</desc>
 <defs>
-  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="#526985"/></marker>
-  <marker id="blueArrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="#3976c5"/></marker>
+  <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="#4f6785"/></marker>
+  <marker id="blueArrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="#2c63d6"/></marker>
+  <marker id="purpleArrow" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto"><path d="M0 0L9 3L0 6Z" fill="#6f42c1"/></marker>
   <style>
-    .title{font:700 28px 'Segoe UI',Arial,sans-serif;fill:#132540}.subtitle{font:15px 'Segoe UI',Arial,sans-serif;fill:#5c708a}
-    .lane{font:700 12px 'Segoe UI',Arial,sans-serif;letter-spacing:1.5px;fill:#73849a}
-    .head{font:700 18px 'Segoe UI',Arial,sans-serif;fill:#172a43}.body{font:14px 'Segoe UI',Arial,sans-serif;fill:#344a65}.small{font:12px 'Segoe UI',Arial,sans-serif;fill:#60748e}.mono{font:12px 'Cascadia Code',Consolas,monospace;fill:#38536f}
+    .title{font:700 28px 'Segoe UI',Arial,sans-serif;fill:#11223d}.subtitle{font:15px 'Segoe UI',Arial,sans-serif;fill:#586d87}
+    .lane{font:700 12px 'Segoe UI',Arial,sans-serif;letter-spacing:1.4px;fill:#6e8096}
+    .head{font:700 17px 'Segoe UI',Arial,sans-serif;fill:#152842}.body{font:13.5px 'Segoe UI',Arial,sans-serif;fill:#314761}.small{font:12px 'Segoe UI',Arial,sans-serif;fill:#5f738c}.mono{font:12px 'Cascadia Code',Consolas,monospace;fill:#2f4c6e}
+    .pill{font:700 11px 'Cascadia Code',Consolas,monospace}
   </style>
 </defs>
-<rect width="1600" height="1160" rx="22" fill="#f4f7fb"/>
-<text x="46" y="52" class="title">TrustMesh · technical architecture</text>
-<text x="46" y="79" class="subtitle">Synthetic pre-settlement screening: risk pipeline, DRUNIX audit commit, and UMI DvP settlement gate</text>
+<rect width="1600" height="1280" rx="22" fill="#f3f6fb"/>
+<text x="46" y="50" class="title">TrustMesh · Technical Architecture</text>
+<text x="46" y="76" class="subtitle">Explainable Champion + EBM Shadow Challenger + Laya System 1 NLP + PSI Drift Governance + DRUNIX &amp; UMI Gates</text>
 
-<text x="48" y="120" class="lane">1 · CLIENT AND API</text>
-<rect x="46" y="138" width="320" height="170" rx="16" fill="#fff" stroke="#aebed1" stroke-width="2"/>
-<text x="70" y="172" class="head">Analyst workbench</text><text x="70" y="199" class="small">public/index.html · app.js · app.css</text>
-<rect x="70" y="220" width="118" height="34" rx="8" fill="#eef4ff"/><text x="129" y="242" text-anchor="middle" class="body">Payment form</text>
-<rect x="199" y="220" width="142" height="34" rx="8" fill="#eef4ff"/><text x="270" y="242" text-anchor="middle" class="body">Knowledge graph</text>
-<text x="70" y="282" class="small">Search · review · decision tabs</text>
+<!-- LANE 1 -->
+<text x="46" y="114" class="lane">1 · WORKBENCH CLIENT, API BOUNDARY &amp; SYNTHETIC GRAPH STORE</text>
+<rect x="46" y="130" width="335" height="162" rx="14" fill="#ffffff" stroke="#b4c4d8" stroke-width="2"/>
+<text x="68" y="162" class="head">Analyst Workbench</text>
+<text x="68" y="185" class="small">public/index.html · app.js · app.css</text>
+<rect x="68" y="200" width="136" height="30" rx="7" fill="#edf3ff"/><text x="136" y="220" text-anchor="middle" class="body">Payment + Remark</text>
+<rect x="214" y="200" width="144" height="30" rx="7" fill="#edf3ff"/><text x="286" y="220" text-anchor="middle" class="body">Knowledge Graph</text>
+<text x="68" y="256" class="small">Reason codes · Review briefs · Model &amp; Drift tab</text>
+<text x="68" y="276" class="small">Audit Replay &amp; Verify · UMI preflight UI</text>
 
-<rect x="420" y="138" width="340" height="170" rx="16" fill="#e9f2ff" stroke="#7ca2d2" stroke-width="2"/>
-<text x="446" y="172" class="head">Node.js HTTP API</text><text x="446" y="199" class="small">server.js · JSON routes + static assets</text>
-<text x="446" y="230" class="mono">POST /api/transactions/analyze</text>
-<text x="446" y="254" class="mono">GET /api/graph · /api/search · /api/entities</text>
-<text x="446" y="281" class="small">Validates IDs / INR amount · coordinates agents</text>
-<path d="M366 222H410" stroke="#526985" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="420" y="130" width="365" height="162" rx="14" fill="#e9f2ff" stroke="#7aa0d4" stroke-width="2"/>
+<text x="442" y="162" class="head">Node.js HTTP API</text>
+<text x="442" y="185" class="small">server.js · zero external runtime dependencies</text>
+<text x="442" y="213" class="mono">POST /api/transactions/analyze</text>
+<text x="442" y="235" class="mono">GET  /api/audit/:id/replay</text>
+<text x="442" y="257" class="mono">POST /api/governance/drift-simulate</text>
+<text x="442" y="278" class="small">Coordinates Early-Exit Cascade + Shadow ML + Ledgers</text>
 
-<text x="800" y="120" class="lane">2 · SYNTHETIC DATA AND SCORING</text>
-<rect x="800" y="138" width="345" height="170" rx="16" fill="#fff" stroke="#aebed1" stroke-width="2"/>
-<text x="826" y="172" class="head">Network data store</text><text x="826" y="199" class="small">server/data-store.cjs · deterministic seed</text>
-<text x="826" y="231" class="body">Accounts · banks · merchants</text><text x="826" y="255" class="body">Payment edges · devices · SIM identities</text>
-<text x="826" y="282" class="small">Indexes support neighborhood, search and profiles</text>
-<path d="M760 222H790" stroke="#526985" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="824" y="130" width="360" height="162" rx="14" fill="#ffffff" stroke="#b4c4d8" stroke-width="2"/>
+<text x="846" y="162" class="head">Synthetic 4-Bank Graph Store</text>
+<text x="846" y="185" class="small">server/data-store.cjs · server/storage/</text>
+<text x="846" y="214" class="body">10k accounts (SBI, HDFC, ICICI, Axis) · 300k txns</text>
+<text x="846" y="237" class="body">Mule rings · Smurf hubs · Device farms · SIM swaps</text>
+<text x="846" y="260" class="small">KeyDBStore (profile cache) · YugabyteGraphStore adapter</text>
 
-<rect x="1182" y="138" width="370" height="170" rx="16" fill="#fff" stroke="#aebed1" stroke-width="2"/>
-<text x="1208" y="172" class="head">Graph + search services</text>
-<text x="1208" y="202" class="mono">GET /api/graph?focus=…&amp;hops=…</text>
-<text x="1208" y="228" class="mono">GET /api/search?q=…</text>
-<text x="1208" y="259" class="body">Nodes: account / merchant / device / SIM</text>
-<text x="1208" y="283" class="body">Edges: payments + shared identity links</text>
-<path d="M1145 222H1172" stroke="#526985" stroke-width="3" marker-end="url(#arrow)"/>
+<rect x="1220" y="130" width="334" height="162" rx="14" fill="#ffffff" stroke="#b4c4d8" stroke-width="2"/>
+<text x="1242" y="162" class="head">Off-Chain Audit &amp; Replay</text>
+<text x="1242" y="185" class="small">server/governance/audit-replay.cjs · data/*.jsonl</text>
+<text x="1242" y="214" class="body">SHA-256 hash-chained audit &amp; block logs</text>
+<text x="1242" y="237" class="body">Versioned featureSnapshot + snapshotHash</text>
+<text x="1242" y="260" class="small">DPDP-safe: raw features stay off-chain</text>
 
-<path d="M972 308V350" stroke="#526985" stroke-width="3" marker-end="url(#arrow)"/>
-<text x="48" y="357" class="lane">3 · PARALLEL AGENTS · EACH RETURNS A SCORE AND REASONS</text>
-<path d="M590 308V335H326V369M590 335H790V369M790 335H1248V369" fill="none" stroke="#3976c5" stroke-width="2" stroke-dasharray="6 5" marker-end="url(#blueArrow)"/>
-<rect x="46" y="378" width="400" height="146" rx="16" fill="#eaf4ff" stroke="#8caed4" stroke-width="2"/>
-<text x="72" y="414" class="head">Transaction-pattern agent · TVP</text><text x="72" y="446" class="body">Amount vs profile · recent velocity</text><text x="72" y="472" class="body">Unusual payment hour</text><text x="72" y="503" class="small">server/agents/transaction-pattern.cjs</text>
-<rect x="590" y="378" width="400" height="146" rx="16" fill="#f1edff" stroke="#aa9bd0" stroke-width="2"/>
-<text x="616" y="414" class="head">Behavioral / biometric agent</text><text x="616" y="446" class="body">New device or SIM · impossible travel</text><text x="616" y="472" class="body">Scripted input · device-sharing evidence</text><text x="616" y="503" class="small">server/agents/behavioral-biometric.cjs</text>
-<rect x="1134" y="378" width="418" height="146" rx="16" fill="#eaf7f1" stroke="#91bea6" stroke-width="2"/>
-<text x="1160" y="414" class="head">Graph-network agent</text><text x="1160" y="446" class="body">Cycles · fan-in · pass-through flows</text><text x="1160" y="472" class="body">Shared identities · multi-hop propagation</text><text x="1160" y="503" class="small">server/agents/graph-network.cjs</text>
+<path d="M381 211H410" stroke="#4f6785" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M785 211H814" stroke="#4f6785" stroke-width="2.5" marker-end="url(#arrow)"/>
+<path d="M1184 211H1210" stroke="#4f6785" stroke-width="2.5" marker-end="url(#arrow)"/>
 
-<path d="M246 524V558H790M790 524V558M1343 524V558H790V575" fill="none" stroke="#526985" stroke-width="2.5" marker-end="url(#arrow)"/>
-<text x="48" y="592" class="lane">4 · POLICY, LOCAL STATE AND RESPONSE</text>
-<rect x="535" y="578" width="510" height="148" rx="16" fill="#fff3dc" stroke="#dfb35f" stroke-width="2"/>
-<text x="562" y="614" class="head">Decision orchestrator</text><text x="562" y="644" class="body">Blend = 0.6 × max(agent score) + 0.4 × mean(agent scores)</text>
-<rect x="562" y="665" width="135" height="36" rx="9" fill="#ffe6e3"/><text x="629" y="689" text-anchor="middle" class="body">&gt; 0.85 · BLOCK</text>
-<rect x="710" y="665" width="135" height="36" rx="9" fill="#fff0d1"/><text x="777" y="689" text-anchor="middle" class="body">blend &gt; .60 · HOLD</text>
-<rect x="858" y="665" width="160" height="36" rx="9" fill="#e4f5eb"/><text x="938" y="689" text-anchor="middle" class="body">otherwise · APPROVE</text>
-<path d="M790 558V568" stroke="#526985" stroke-width="2.5" marker-end="url(#arrow)"/>
+<!-- LANE 2 -->
+<text x="46" y="330" class="lane">2 · TIER 1 EXPLAINABLE CHAMPION (&lt;5ms) &amp; TIER 2 LAYA NLP SIDECAR (EARLY-EXIT)</text>
+<path d="M602 292V345H230V356M602 345H602V356M602 345H985V356M602 345H1375V356" fill="none" stroke="#2c63d6" stroke-width="2" stroke-dasharray="6 4" marker-end="url(#blueArrow)"/>
 
-<path d="M1045 652H1093" stroke="#526985" stroke-width="3" marker-end="url(#arrow)"/>
-<rect x="1105" y="578" width="447" height="148" rx="16" fill="#fff" stroke="#aebed1" stroke-width="2"/>
-<text x="1131" y="614" class="head">Local records + analyst UI</text><text x="1131" y="644" class="body">APPROVE → commit record · HOLD → review queue</text>
-<text x="1131" y="670" class="body">BLOCK → stop before settlement · registry / audit</text>
-<text x="1131" y="701" class="small">data/ append-only local journals · response refreshes graph + tabs</text>
+<rect x="46" y="365" width="365" height="156" rx="14" fill="#eaf4ff" stroke="#8ab0d8" stroke-width="2"/>
+<text x="68" y="397" class="head">TVP Agent (Additive Logit)</text>
+<text x="68" y="424" class="body">Amount ratio vs sender baseline</text>
+<text x="68" y="446" class="body">2-min velocity burst · off-hours flag</text>
+<text x="68" y="472" class="mono">R06 · R08 · R09 exact contributions</text>
+<text x="68" y="502" class="small">server/agents/transaction-pattern.cjs</text>
 
-<text x="48" y="772" class="lane">5 · DRUNIX DECISION LEDGER · REQUIRED BY DEFAULT</text>
-<rect x="46" y="792" width="450" height="116" rx="16" fill="#eef1f6" stroke="#9aa9bb" stroke-width="2"/>
-<text x="72" y="828" class="head">Node DRUNIX adapter</text><text x="72" y="858" class="body">Submits hashed identities + agent scores</text><text x="72" y="884" class="small">server/ledger/drunix-client.cjs</text>
-<rect x="575" y="792" width="450" height="116" rx="16" fill="#eef1f6" stroke="#9aa9bb" stroke-width="2"/>
-<text x="601" y="828" class="head">Go chaincode contracts</text><text x="601" y="858" class="body">Evaluate · ResolveHold · fraud registry</text><text x="601" y="884" class="small">chaincode/trustmesh/ · AuditTrail</text>
-<rect x="1105" y="792" width="447" height="116" rx="16" fill="#eef1f6" stroke="#9aa9bb" stroke-width="2"/>
-<text x="1131" y="828" class="head">DRUNIX ledger + readback</text><text x="1131" y="858" class="body">Decision + audit verified before response</text><text x="1131" y="884" class="small">Synthetic transactions only · no payment settlement</text>
-<path d="M496 850H565M1025 850H1095" stroke="#3976c5" stroke-width="3" marker-end="url(#blueArrow)"/>
-<path d="M790 726V750H271V782" fill="none" stroke="#3976c5" stroke-width="3" marker-end="url(#blueArrow)"/>
-<rect x="1243" y="735" width="309" height="34" rx="10" fill="#f4f7fb"/><text x="1397" y="758" text-anchor="middle" class="small">Response waits for verified ledger state</text>
-<text x="48" y="956" class="lane">6 · NFINITE UMI DvP SETTLEMENT GATE · APPROVE ONLY</text>
-<rect x="46" y="974" width="450" height="150" rx="16" fill="#e8f2ff" stroke="#7ca2d2" stroke-width="2"/>
-<text x="72" y="1010" class="head">TrustMesh UMI preflight</text><text x="72" y="1040" class="body">Validate STT3 · extract SI13 payment</text><text x="72" y="1066" class="body">Map wallet parties · run risk agents</text><text x="72" y="1098" class="small">HOLD pauses · BLOCK stops · APPROVE stages</text>
-<rect x="575" y="974" width="450" height="150" rx="16" fill="#fff" stroke="#aebed1" stroke-width="2"/>
-<text x="601" y="1010" class="head">Operator release</text><text x="601" y="1040" class="body">Review queue stages held approvals</text><text x="601" y="1066" class="body">UMI settlements tab requires explicit submit</text><text x="601" y="1098" class="small">server/ledger/umi-client.cjs</text>
-<rect x="1105" y="974" width="447" height="150" rx="16" fill="#e9f7ef" stroke="#91bea6" stroke-width="2"/>
-<text x="1131" y="1010" class="head">Nfinite UMI ReqSettle</text><text x="1131" y="1040" class="body">POST /ReqSettle/{settlement-id} · STT3</text><text x="1131" y="1066" class="body">Only sent after the operator submits</text><text x="1131" y="1098" class="small">Async response is SUBMITTED, not final settlement proof</text>
-<path d="M496 1049H565M1025 1049H1095" stroke="#3976c5" stroke-width="3" marker-end="url(#blueArrow)"/>
+<rect x="431" y="365" width="365" height="156" rx="14" fill="#f1edff" stroke="#a697d1" stroke-width="2"/>
+<text x="453" y="397" class="head">Behavioral Biometric Agent</text>
+<text x="453" y="424" class="body">New device/SIM · impossible travel</text>
+<text x="453" y="446" class="body">Bot timing · device farm sharing</text>
+<text x="453" y="472" class="mono">R01–R05 exact contributions</text>
+<text x="453" y="502" class="small">server/agents/behavioral-biometric.cjs</text>
+
+<rect x="816" y="365" width="365" height="156" rx="14" fill="#eaf7f1" stroke="#88bda1" stroke-width="2"/>
+<text x="838" y="397" class="head">Graph Network Agent</text>
+<text x="838" y="424" class="body">3+ hop cycles · fan-in · pass-through</text>
+<text x="838" y="446" class="body">2-layer neighborhood propagation</text>
+<text x="838" y="472" class="mono">R07 · R10–R15 exact contributions</text>
+<text x="838" y="502" class="small">server/agents/graph-network.cjs</text>
+
+<rect x="1201" y="365" width="353" height="156" rx="14" fill="#f8f0ff" stroke="#a87ce0" stroke-width="2"/>
+<text x="1223" y="397" class="head">Tier 2: Laya System 1 NLP</text>
+<text x="1223" y="424" class="body">Early-exit: skipped if no remark</text>
+<text x="1223" y="446" class="body">Non-autoregressive single forward pass</text>
+<text x="1223" y="472" class="mono">R20_SCAM_TEXT_INTENT (EN / Hinglish)</text>
+<text x="1223" y="502" class="small">server/ml/laya_service.py · laya-client.cjs</text>
+
+<!-- LANE 3 -->
+<text x="46" y="562" class="lane">3 · ORCHESTRATOR POLICY, SHADOW EBM CHALLENGER &amp; PSI DRIFT LAB</text>
+<path d="M228 521V578H315M613 521V578H360M998 521V578H450M1377 521V578H520" fill="none" stroke="#4f6785" stroke-width="2" marker-end="url(#arrow)"/>
+
+<rect x="46" y="586" width="510" height="160" rx="14" fill="#fff5df" stroke="#dfb25a" stroke-width="2"/>
+<text x="68" y="618" class="head">Orchestrator Policy + Analyst Brief</text>
+<text x="68" y="644" class="body">Blend = 0.6 × max(agent) + 0.4 × mean(agent)</text>
+<rect x="68" y="660" width="136" height="32" rx="7" fill="#ffe6e6"/><text x="136" y="681" text-anchor="middle" class="body">&gt; 0.85 · BLOCK</text>
+<rect x="216" y="660" width="144" height="32" rx="7" fill="#ffefd1"/><text x="288" y="681" text-anchor="middle" class="body">blend &gt; .60 · HOLD</text>
+<rect x="372" y="660" width="164" height="32" rx="7" fill="#e5f7ed"/><text x="454" y="681" text-anchor="middle" class="body">otherwise · APPROVE</text>
+<text x="68" y="720" class="small">HOLD generates grounded Tier 3 Analyst Brief (advisory only)</text>
+
+<rect x="582" y="586" width="480" height="160" rx="14" fill="#edf7ff" stroke="#6aa3da" stroke-width="2"/>
+<text x="604" y="618" class="head">Shadow ML Challenger · EBM / GAM</text>
+<text x="604" y="644" class="body">interpret ExplainableBoostingClassifier (13 features + 6 interactions)</text>
+<text x="604" y="667" class="body">Additive lookup tables run in &lt;0.2ms in Node (zero SHAP needed)</text>
+<text x="604" y="692" class="mono">PR-AUC 0.997 · ROC-AUC 0.9988 · Brier 0.0141</text>
+<text x="604" y="720" class="small">server/ml/ebm-challenger.cjs · scripts/train_ebm_challenger.py</text>
+
+<rect x="1088" y="586" width="466" height="160" rx="14" fill="#fff0f3" stroke="#d87f91" stroke-width="2"/>
+<text x="1110" y="618" class="head">PSI Drift Monitor &amp; Stress Lab</text>
+<text x="1110" y="644" class="body">Rolling PSI across amountRatio, behavior, graph, challenger delta</text>
+<text x="1110" y="667" class="body">Thresholds: &lt;0.10 Stable · 0.10–0.25 Shift · ≥0.25 Drift Alert</text>
+<text x="1110" y="692" class="mono">Simulators: festival_spike (covariate) · slow_mule_split (adversarial)</text>
+<text x="1110" y="720" class="small">server/governance/drift-monitor.cjs · drift-simulator.cjs</text>
+
+<!-- LANE 4 -->
+<text x="46" y="790" class="lane">4 · DRUNIX PERMISSIONED BLOCKCHAIN (GO CHAINCODE + READBACK VERIFICATION)</text>
+<path d="M300 746V804H260M1321 746V782H1321V804" fill="none" stroke="#2c63d6" stroke-width="2.5" marker-end="url(#blueArrow)"/>
+
+<rect x="46" y="814" width="350" height="148" rx="14" fill="#eef2f8" stroke="#96a6bc" stroke-width="2"/>
+<text x="68" y="846" class="head">Node DRUNIX Adapter</text>
+<text x="68" y="872" class="body">Submits HMAC/SHA-256 account hashes</text>
+<text x="68" y="894" class="body">+ scores + snapshotHash + reasonCodes</text>
+<text x="68" y="920" class="mono">Evaluate · ResolveHold · RecordDrift</text>
+<text x="68" y="944" class="small">server/ledger/drunix-client.cjs</text>
+
+<rect x="424" y="814" width="540" height="148" rx="14" fill="#eef2f8" stroke="#96a6bc" stroke-width="2"/>
+<text x="446" y="846" class="head">DRUNIX Go Chaincode (4 Contracts)</text>
+<text x="446" y="873" class="mono">TransactionGate.go — re-verifies 0.85/0.60 policy on-chain</text>
+<text x="446" y="896" class="mono">FraudRegistry.go   — cross-bank pseudonymous blocklist</text>
+<text x="446" y="919" class="mono">AuditTrail.go      — immutable verdict + actorOrg audit</text>
+<text x="446" y="942" class="mono">ModelGovernance.go — RegisterModel · RecordDriftEvent · Promote</text>
+
+<rect x="992" y="814" width="562" height="148" rx="14" fill="#eef2f8" stroke="#96a6bc" stroke-width="2"/>
+<text x="1014" y="846" class="head">Verified Ledger Readback &amp; MRM Governance</text>
+<text x="1014" y="873" class="body">API reads back TransactionGate + AuditTrail before confirming success</text>
+<text x="1014" y="896" class="body">Zero raw PII on-chain (DPDP-aligned: hashes, codes &amp; versions only)</text>
+<text x="1014" y="922" class="body">PSI Drift Alerts &amp; EBM Challenger Manifest anchored immutably</text>
+<text x="1014" y="944" class="small">TRUSTMESH_DRUNIX_MODE=required | off (local dev fallback)</text>
+
+<path d="M396 888H414M964 888H982" stroke="#2c63d6" stroke-width="2.5" marker-end="url(#blueArrow)"/>
+
+<!-- LANE 5 -->
+<text x="46" y="1008" class="lane">5 · NFINITE UMI DvP SETTLEMENT GATE (APPROVE ONLY)</text>
+<path d="M300 746V990H270V1020" fill="none" stroke="#4f6785" stroke-width="2" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+
+<rect x="46" y="1028" width="465" height="196" rx="14" fill="#e8f2ff" stroke="#7aa0d4" stroke-width="2"/>
+<text x="68" y="1062" class="head">1. UMI Preflight Screening</text>
+<text x="68" y="1090" class="mono">POST /api/umi/preflight</text>
+<text x="68" y="1116" class="body">Validates InterLedgerContract STT3 payload</text>
+<text x="68" y="1140" class="body">Extracts SI13 paymentAmount + maps party wallets</text>
+<text x="68" y="1164" class="body">Runs full TrustMesh agents + DRUNIX gate</text>
+<text x="68" y="1198" class="small">APPROVE → READY · HOLD → Review Queue · BLOCK → Stopped</text>
+
+<rect x="546" y="1028" width="475" height="196" rx="14" fill="#ffffff" stroke="#b4c4d8" stroke-width="2"/>
+<text x="568" y="1062" class="head">2. Explicit Operator Staging &amp; Release</text>
+<text x="568" y="1090" class="mono">POST /api/umi/submit</text>
+<text x="568" y="1116" class="body">Held payments stage only after analyst ResolveHold</text>
+<text x="568" y="1140" class="body">Blocked or rejected payments never leave staging</text>
+<text x="568" y="1164" class="body">Operator explicitly clicks Submit ReqSettle</text>
+<text x="568" y="1198" class="small">server/ledger/umi-client.cjs · UMI_RISK_PARTY_MAP</text>
+
+<rect x="1056" y="1028" width="498" height="196" rx="14" fill="#eaf7ef" stroke="#88bda1" stroke-width="2"/>
+<text x="1078" y="1062" class="head">3. Nfinite UMI Sandbox ReqSettle</text>
+<text x="1078" y="1090" class="mono">POST /ReqSettle/{settlementId}?action=STT3&amp;type=...</text>
+<text x="1078" y="1116" class="body">Target: https://sandbox.nfinite.in/umi5000/umi/v1/org1</text>
+<text x="1078" y="1140" class="body">Health probe: /umi5000/rtsp-sbi/api/v1/health</text>
+<text x="1078" y="1164" class="body">Async HTTP acceptance recorded as SUBMITTED</text>
+<text x="1078" y="1198" class="small">Requires outbound access from TrustMesh host to sandbox.nfinite.in</text>
+
+<path d="M511 1126H536M1021 1126H1046" stroke="#2c63d6" stroke-width="2.5" marker-end="url(#blueArrow)"/>
 </svg>
