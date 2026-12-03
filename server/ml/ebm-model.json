@@ -2,7 +2,18 @@
   "modelId": "trustmesh-ebm-challenger-v1",
   "modelVersion": "ebm-gam-v1.0",
   "architecture": "ExplainableBoostingClassifier (GAM + Pairwise Interactions)",
-  "note": "Trained on TrustMesh synthetic archetypes + noisy borderline cases as a shadow challenger pipeline demo.",
+  "note": "Trained on TrustMesh synthetic archetypes + noisy borderline cases; logged in MLflow Model Registry and compiled to additive JSON tables.",
+  "mlflow": {
+    "provider": "MLflow Model Registry",
+    "trackingUri": "sqlite:///data/mlflow.db",
+    "experimentName": "trustmesh-fraud-challenger",
+    "registeredModelName": "trustmesh-ebm-challenger",
+    "registeredVersion": "1",
+    "alias": "challenger-shadow",
+    "runId": "245bbfa8f7fd46c1a7bb1b0aeec96596",
+    "modelUri": "models:/trustmesh-ebm-challenger@challenger-shadow",
+    "loggedModelUri": "models:/m-cb6c8bdb51d9481ca1ab52d225458dd0"
+  },
   "featureColumns": [
     "amountRatio",
     "velocity2m",
@@ -975,5 +986,5 @@
       "importance": 0.5164
     }
   ],
-  "artifactHash": "sha256:78e3236e9cba91867973a34796e6d4ab3f633e51780e1e4bbc37fde9e6951bed"
+  "artifactHash": "sha256:3b4a19438baf8123580718a2e0925297eb7a67bc534d6addda62ca0c75f11d2a"
 }

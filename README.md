@@ -34,7 +34,7 @@ TrustMesh intentionally keeps **generative token-by-token LLMs completely off th
 | **2. Behavioral Biometric (`behavior`)** | Deterministic additive log-odds model (`server/agents/behavioral-biometric.cjs`) | **No** | Synchronous, CPU (`<1ms`) | Scores unrecognised device (`R01`), recent SIM change (`R02`), impossible travel `>500 km/h` (`R03`), scripted tap timing (`R04`), and multi-account device sharing (`R05`). |
 | **3. Graph Network (`graph`)** | 3+ hop DFS cycle detector + 2-layer graph risk propagation (`server/agents/graph-network.cjs`) | **No** | Synchronous, CPU (`<3ms`) | Detects closed cross-bank mule loops (`R07`), receiver fan-in (`R10`), balanced pass-through relays (`R11`), new accounts (`R12`), registry hits (`R13`), and 2-hop neighbor risk (`R14`). |
 | **4. Remark NLP (`laya`)** | **Laya System 1** (`convaiinnovations/laya` 421M ModernBERT-large + `laya-multilingual` 322M mmBERT-base) | **No** *(Non-autoregressive encoder, single forward pass)* | **Early-exit** (runs only if a UPI remark exists; `~500ms` warm on CPU) | Classifies English and Hinglish social-engineering payment remarks (fake KYC blocks, utility disconnection threats, refund/collect lures) into `R20_SCAM_TEXT_INTENT`. |
-| **5. Shadow ML Challenger (`ebm`)** | **Explainable Boosting Machine (EBM / GAM)** via Microsoft `interpret` (`ebm-gam-v1.0`) | **No** | Parallel shadow mode in Node (`<0.2ms` lookup tables) | Trained on 7,340 labeled synthetic/borderline rows across 13 features + 6 pairwise interactions; outputs native additive risk contributions alongside the Champion. |
+| **5. Shadow ML Challenger (`ebm`)** | **Explainable Boosting Machine (EBM / GAM)** via Microsoft `interpret`, registered in **MLflow Model Repository** (`trustmesh-ebm-challenger@challenger-shadow`) | **No** | Parallel shadow mode in Node (`<0.2ms` lookup tables) | Trained on 7,340 labeled synthetic/borderline rows across 13 features + 6 pairwise interactions; outputs native additive risk contributions alongside the Champion. |
 | **6. Analyst Brief (`brief`)** | **Default:** Grounded deterministic synthesizer (`analyst-brief.cjs`)<br>**Optional LLM:** Google **Gemini (`gemini-2.5-flash`)** | **Optional** *(only when `GEMINI_API_KEY` is set, on `HOLD` cases)* | Strictly **advisory** (`advisoryOnly: true`) | Converts verified Reason Codes, Laya tag, and graph facts into a concise analyst memo in the Review Queue. Never decides scores or overrides DRUNIX. |
 
 ---
@@ -74,8 +74,9 @@ Rather than treating blockchain as a slow passive log, TrustMesh maps directly o
 ### Built-In Reason Codes (Exact Contributions, No Post-Hoc Approximation)
 Because both the Tier 1 Champion agents and the EBM Shadow Challenger are **additive in log-odds space**, every screening decision returns exact signed logit and probability contributions (`R01_NEW_DEVICE`, `R02_SIM_SWAP`, `R03_IMPOSSIBLE_TRAVEL`, `R04_SCRIPTED_INPUT`, `R05_DEVICE_FARM_SHARING`, `R06_AMT_RATIO_HIGH`, `R07_MULE_CYCLE_3HOP`, `R08_HIGH_VELOCITY`, `R09_UNUSUAL_HOUR`, `R10_RECEIVER_FAN_IN`, `R11_PASS_THROUGH_RELAY`, `R12_NEW_PAYEE_ACCOUNT`, `R13_FRAUD_REGISTRY_HIT`, `R14_GRAPH_NEIGHBOR_RISK`, `R15_GRAPH_VELOCITY`, `R20_SCAM_TEXT_INTENT`).
 
-### EBM Shadow Challenger & PSI Drift Stress Lab
-- **Interpretable EBM (`server/ml/ebm-challenger.cjs`):** Trained via `scripts/train_ebm_challenger.py` on 7,340 rows (seeded archetypes + realistic overlapping cases like legitimate new accounts, phone upgrades, festival spending spikes, and aged slow mules). Achieved `rocAuc: 0.9988`, `prAuc: 0.9970`, `f1At50: 0.9667`, `brierScore: 0.0141` on the held-out synthetic split (`Max Python vs JSON lookup diff: 0.00000011`).
+### EBM Shadow Challenger, MLflow Model Repository & PSI Drift Stress Lab
+- **MLflow Model Repository (`sqlite:///data/mlflow.db` + `mlruns/`):** [scripts/train_ebm_challenger.py](scripts/train_ebm_challenger.py) logs experiment hyperparameters, evaluation metrics, the serialized `ExplainableBoostingClassifier` model (`trustmesh-ebm-challenger@challenger-shadow`), and the compiled JSON artifact into a local **MLflow Model Registry**—then records the MLflow `runId`, `modelUri`, and SHA-256 `artifactHash` into [ebm-model.json](server/ml/ebm-model.json) and DRUNIX `ModelGovernance:RegisterModel`.
+- **Interpretable EBM (`server/ml/ebm-challenger.cjs`):** Trained on 7,340 rows (seeded archetypes + realistic overlapping cases like legitimate new accounts, phone upgrades, festival spending spikes, and aged slow mules). Achieved `rocAuc: 0.9988`, `prAuc: 0.9970`, `f1At50: 0.9667`, `brierScore: 0.0141` on the held-out synthetic split (`Max Python vs JSON lookup diff: 0.00000011`), compiled into `<0.2ms` additive Node lookup tables.
 - **Two Built-in Drift Simulations (`POST /api/governance/drift-simulate`):**
   1. **`festival_spike` (Covariate / Data Drift):** Injects 40 legitimate `2.6×–5.5×` merchant purchases; pushes `amountRatio` PSI past `0.25` (`DRIFT_ALERT`) while verifying relative features avoid false positives.
   2. **`slow_mule_split` (Adversarial Concept Drift):** Injects 35 slower, split-amount cross-bank mule transfers designed to probe static `90s` / `0.7` cycle thresholds, comparing Champion vs. EBM Challenger catch rates live.
@@ -133,7 +134,8 @@ The [Yaashu2003/drunix fork](https://github.com/Yaashu2003/drunix) contains a ve
 ```powershell
 npm test           # 7 end-to-end tests via node:test
 npm run ml:export  # Exports labeled features to data/training-features.jsonl
-npm run ml:train   # Retrains EBM and updates server/ml/ebm-model.json
+npm run ml:train   # Retrains EBM, logs to MLflow Model Registry, updates ebm-model.json
+npm run mlflow:ui  # Opens local MLflow Model Repository UI on http://127.0.0.1:5000
 ```
 
 ---

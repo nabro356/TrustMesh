@@ -72,6 +72,7 @@ test('Scenario 1: Familiar purchase resolves at Tier 1 APPROVE with exact attrib
   assert.equal(data.laya.used, false);
   assert.ok(data.snapshotHash.startsWith('sha256:'));
   assert.equal(ebmChallenger.isReady(), true);
+  assert.equal(ebmChallenger.summary().mlflow?.registeredModelName, 'trustmesh-ebm-challenger');
   assert.ok(data.challenger && data.challenger.verdict === 'APPROVE');
 });
 

@@ -62,8 +62,8 @@
 
 <!-- Row 2: Shadow EBM + PSI -->
 <rect x="256" y="294" width="527" height="72" rx="12" fill="#edf7ff" stroke="#6aa3da" stroke-width="2"/>
-<text x="519" y="321" text-anchor="middle" class="h">Shadow EBM / GAM Challenger + PSI Drift Monitor (No LLM · &lt;0.2ms)</text>
-<text x="519" y="345" text-anchor="middle" class="b">Parallel scoring · Native shape curves · PSI ≥ 0.25 fires ModelGovernance:RecordDriftEvent</text>
+<text x="519" y="321" text-anchor="middle" class="h">MLflow Model Repository → Shadow EBM + PSI Drift (No LLM)</text>
+<text x="519" y="345" text-anchor="middle" class="b">Registered in MLflow · Served via &lt;0.2ms lookup tables · PSI ≥ 0.25 fires DRUNIX RecordDriftEvent</text>
 <path d="M388 270V285" stroke="#255cd6" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#blueArrow)"/>
 
 <!-- Row 3: DRUNIX + UMI -->

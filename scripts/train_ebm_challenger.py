@@ -1,20 +1,26 @@
-"""Train an Explainable Boosting Machine (EBM) Challenger and export pure additive lookup tables."""
+"""Train an Explainable Boosting Machine (EBM) Challenger, register it in MLflow, and export pure additive lookup tables."""
 
 from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 
+import mlflow
+import mlflow.sklearn
 import numpy as np
 import pandas as pd
 from interpret.glassbox import ExplainableBoostingClassifier
+from mlflow.tracking import MlflowClient
 from sklearn.metrics import average_precision_score, brier_score_loss, f1_score, precision_score, recall_score, roc_auc_score
 from sklearn.model_selection import train_test_split
 
 ROOT = Path(__file__).resolve().parent.parent
 DATA_PATH = ROOT / "data" / "training-features.jsonl"
 MODEL_OUT = ROOT / "server" / "ml" / "ebm-model.json"
+MLFLOW_DB = ROOT / "data" / "mlflow.db"
+MLFLOW_ARTIFACTS = ROOT / "mlruns"
 
 FEATURE_COLUMNS = [
     "amountRatio",
@@ -46,22 +52,25 @@ def main() -> None:
         X, y, test_size=0.25, random_state=42, stratify=y
     )
 
+    params = {
+        "max_bins": 32,
+        "max_interaction_bins": 12,
+        "interactions": 6,
+        "outer_bags": 8,
+        "inner_bags": 0,
+        "learning_rate": 0.04,
+        "max_leaves": 3,
+        "min_samples_leaf": 10,
+    }
     ebm = ExplainableBoostingClassifier(
         feature_names=FEATURE_COLUMNS,
-        max_bins=32,
-        max_interaction_bins=12,
-        interactions=6,
-        outer_bags=8,
-        inner_bags=0,
-        learning_rate=0.04,
-        max_leaves=3,
-        min_samples_leaf=10,
         n_jobs=1,
         random_state=42,
+        **params,
     )
     print(f"Loaded {len(df)} samples ({int(y.sum())} fraud). Fitting EBM...", flush=True)
     ebm.fit(X_train, y_train)
-    print("EBM fit complete. Evaluating...", flush=True)
+    print("EBM fit complete. Evaluating & logging to MLflow Model Repository...", flush=True)
 
     probs = ebm.predict_proba(X_test)[:, 1]
     preds = (probs >= 0.5).astype(int)
@@ -87,8 +96,6 @@ def main() -> None:
             f_idx = int(feat_indices[0])
             f_name = FEATURE_COLUMNS[f_idx]
             cuts = [round(float(c), 6) for c in ebm.bins_[f_idx][0]]
-            # term_scores_ for 1D in interpret: index 0 is missing, 1..len(cuts)+1 are bins, last is unseen
-            # Use standard bin scores excluding missing/unseen padding if present
             bin_scores = scores[1 : len(cuts) + 2].tolist()
             terms.append({
                 "kind": "main",
@@ -112,20 +119,68 @@ def main() -> None:
                 "importance": round(float(np.mean(np.abs(grid))), 4),
             })
 
-    artifact = {
-        "modelId": "trustmesh-ebm-challenger-v1",
-        "modelVersion": "ebm-gam-v1.0",
-        "architecture": "ExplainableBoostingClassifier (GAM + Pairwise Interactions)",
-        "note": "Trained on TrustMesh synthetic archetypes + noisy borderline cases as a shadow challenger pipeline demo.",
-        "featureColumns": FEATURE_COLUMNS,
-        "intercept": round(float(ebm.intercept_[0]), 6),
-        "metrics": metrics,
-        "terms": terms,
-    }
-    MODEL_OUT.parent.mkdir(parents=True, exist_ok=True)
-    raw = json.dumps(artifact, indent=2)
-    artifact["artifactHash"] = "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
-    MODEL_OUT.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
+    # Log experiment & register model in local MLflow Model Repository
+    tracking_uri = os.environ.get("MLFLOW_TRACKING_URI") or f"sqlite:///{MLFLOW_DB.as_posix()}"
+    registered_model_name = "trustmesh-ebm-challenger"
+    experiment_name = "trustmesh-fraud-challenger"
+    MLFLOW_ARTIFACTS.mkdir(parents=True, exist_ok=True)
+    mlflow.set_tracking_uri(tracking_uri)
+    if not mlflow.get_experiment_by_name(experiment_name):
+        mlflow.create_experiment(experiment_name, artifact_location=MLFLOW_ARTIFACTS.resolve().as_uri())
+    mlflow.set_experiment(experiment_name)
+
+    with mlflow.start_run(run_name="ebm-gam-v1.0") as run:
+        mlflow.log_params({**params, "feature_count": len(FEATURE_COLUMNS), "train_samples": len(X_train), "test_samples": len(X_test)})
+        mlflow.log_metrics({
+            "roc_auc": metrics["rocAuc"],
+            "pr_auc": metrics["prAuc"],
+            "precision_at_50": metrics["precisionAt50"],
+            "recall_at_50": metrics["recallAt50"],
+            "f1_at_50": metrics["f1At50"],
+            "brier_score": metrics["brierScore"],
+        })
+        mlflow.set_tags({"role": "shadow-challenger", "explainability": "native-additive-gam", "ledger": "DRUNIX-ModelGovernance"})
+        model_info = mlflow.sklearn.log_model(
+            sk_model=ebm,
+            name="ebm_model",
+            serialization_format="cloudpickle",
+            registered_model_name=registered_model_name,
+            pip_requirements=["interpret==0.7.8", "scikit-learn==1.9.1"],
+        )
+
+        client = MlflowClient(tracking_uri=tracking_uri)
+        versions = client.search_model_versions(f"name='{registered_model_name}'")
+        latest_version = max((int(v.version) for v in versions), default=1)
+        client.set_registered_model_alias(registered_model_name, "challenger-shadow", str(latest_version))
+
+        mlflow_meta = {
+            "provider": "MLflow Model Registry",
+            "trackingUri": "sqlite:///data/mlflow.db",
+            "experimentName": experiment_name,
+            "registeredModelName": registered_model_name,
+            "registeredVersion": str(latest_version),
+            "alias": "challenger-shadow",
+            "runId": run.info.run_id,
+            "modelUri": f"models:/{registered_model_name}@challenger-shadow",
+            "loggedModelUri": getattr(model_info, "model_uri", None),
+        }
+
+        artifact = {
+            "modelId": "trustmesh-ebm-challenger-v1",
+            "modelVersion": "ebm-gam-v1.0",
+            "architecture": "ExplainableBoostingClassifier (GAM + Pairwise Interactions)",
+            "note": "Trained on TrustMesh synthetic archetypes + noisy borderline cases; logged in MLflow Model Registry and compiled to additive JSON tables.",
+            "mlflow": mlflow_meta,
+            "featureColumns": FEATURE_COLUMNS,
+            "intercept": round(float(ebm.intercept_[0]), 6),
+            "metrics": metrics,
+            "terms": terms,
+        }
+        MODEL_OUT.parent.mkdir(parents=True, exist_ok=True)
+        raw = json.dumps(artifact, indent=2)
+        artifact["artifactHash"] = "sha256:" + hashlib.sha256(raw.encode("utf-8")).hexdigest()
+        MODEL_OUT.write_text(json.dumps(artifact, indent=2) + "\n", encoding="utf-8")
+        mlflow.log_artifact(str(MODEL_OUT), artifact_path="compiled_json")
 
     # Verify exact numerical parity between Python EBM and pure JSON additive lookup
     max_diff = 0.0
@@ -147,6 +202,7 @@ def main() -> None:
         max_diff = max(max_diff, abs(js_prob - py_prob))
 
     print(f"Saved EBM challenger model to {MODEL_OUT}", flush=True)
+    print(f"MLflow Registry: {json.dumps(mlflow_meta)}", flush=True)
     print(f"Metrics: {json.dumps(metrics)}", flush=True)
     print(f"Max Python vs JSON-lookup probability diff: {max_diff:.8f}", flush=True)
 

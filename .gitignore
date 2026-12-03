@@ -11,3 +11,7 @@ tmp/
 .venv/
 __pycache__/
 *.pyc
+mlruns/
+mlflow.db*
+data/mlruns/
+data/mlflow.db*

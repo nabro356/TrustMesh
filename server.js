@@ -563,7 +563,7 @@ function createApp() {
           artifactHash: summary.artifactHash,
           psiThreshold: 0.25,
           status: 'SHADOW',
-          notes: `PR-AUC ${summary.metrics?.prAuc}, Brier ${summary.metrics?.brierScore}`,
+          notes: `PR-AUC ${summary.metrics?.prAuc}, Brier ${summary.metrics?.brierScore}${summary.mlflow?.modelUri ? `, MLflow ${summary.mlflow.modelUri} (run ${summary.mlflow.runId})` : ''}`,
         };
         const ledgerResult = drunix.enabled
           ? await drunix.registerModel(manifest)

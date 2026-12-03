@@ -64,6 +64,7 @@ class EbmChallenger {
       modelVersion: this.model.modelVersion,
       architecture: this.model.architecture,
       artifactHash: this.model.artifactHash,
+      mlflow: this.model.mlflow || null,
       metrics: this.model.metrics,
       note: this.model.note,
       topShapeCurves: this.model.terms

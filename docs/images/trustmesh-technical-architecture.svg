@@ -122,13 +122,13 @@
 <text x="68" y="794" class="small">server/agents/orchestrator.cjs · server/governance/analyst-brief.cjs</text>
 
 <rect x="582" y="630" width="480" height="176" rx="14" fill="#edf7ff" stroke="#6aa3da" stroke-width="2"/>
-<rect x="898" y="642" width="148" height="22" rx="5" fill="#d3ebff"/><text x="972" y="657" text-anchor="middle" class="tag" fill="#185499">EBM / GAM · NO LLM</text>
-<text x="604" y="660" class="head">Shadow ML Challenger · EBM</text>
-<text x="604" y="684" class="body">Python interpret ExplainableBoostingClassifier (7,340 synthetic rows)</text>
-<text x="604" y="705" class="body">13 features + 6 pairwise interactions → JSON lookup (&lt;0.2ms in Node)</text>
-<text x="604" y="730" class="mono">ROC-AUC 0.9988 · PR-AUC 0.9970 · F1 0.9667 · Brier 0.0141</text>
-<text x="604" y="754" class="body">Native exact feature shape curves (zero SHAP approximation)</text>
-<text x="604" y="794" class="small">scripts/train_ebm_challenger.py · server/ml/ebm-challenger.cjs</text>
+<rect x="860" y="642" width="186" height="22" rx="5" fill="#d3ebff"/><text x="953" y="657" text-anchor="middle" class="tag" fill="#185499">MLFLOW + EBM · NO LLM</text>
+<text x="604" y="660" class="head">MLflow Model Repository + EBM</text>
+<text x="604" y="684" class="body">Python interpret EBM logged &amp; versioned in MLflow Registry</text>
+<text x="604" y="705" class="body">models:/trustmesh-ebm-challenger@challenger-shadow</text>
+<text x="604" y="730" class="mono">Compiled lookup tables (&lt;0.2ms in Node) · PR-AUC 0.9970</text>
+<text x="604" y="754" class="body">MLflow runId + artifactHash anchored to DRUNIX ModelGovernance</text>
+<text x="604" y="794" class="small">mlflow (data/mlflow.db) · ebm-challenger.cjs · ebm-model.json</text>
 
 <rect x="1088" y="630" width="466" height="176" rx="14" fill="#fff0f3" stroke="#d87f91" stroke-width="2"/>
 <text x="1110" y="660" class="head">PSI Drift Monitor &amp; Stress Lab</text>
