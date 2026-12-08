@@ -2,53 +2,138 @@
 <html lang="en">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f6fa">
-  <title>TrustMesh · Payment protection</title>
+  <meta name="theme-color" content="#f4f7fb">
+  <title>TrustMesh · Pre-Settlement AI &amp; DRUNIX Fraud Firewall</title>
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/app.css">
 </head>
 <body>
   <header class="topbar">
-    <a class="brand" href="/"><span class="brand-mark">T</span><span>trustmesh<small>PAYMENT PROTECTION</small></span></a>
-    <div class="top-center"><span class="live-dot"></span><span>TrustMesh sandbox</span><i></i><span class="top-muted">Pre-settlement risk workbench</span></div>
+    <a class="brand" href="/">
+      <span class="brand-logo" aria-hidden="true">
+        <svg viewBox="0 0 38 38" width="38" height="38" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="tmLogoGrad" x1="2" y1="2" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+              <stop offset="0%" stop-color="#0f294a"/>
+              <stop offset="55%" stop-color="#156082"/>
+              <stop offset="100%" stop-color="#0d9488"/>
+            </linearGradient>
+          </defs>
+          <path d="M19 3L33 8.6V18.4C33 26.8 27.1 33.4 19 36C10.9 33.4 5 26.8 5 18.4V8.6L19 3Z" fill="url(#tmLogoGrad)"/>
+          <path d="M19 3L33 8.6V18.4C33 26.8 27.1 33.4 19 36C10.9 33.4 5 26.8 5 18.4V8.6L19 3Z" stroke="#5eead4" stroke-opacity="0.45" stroke-width="1.2"/>
+          <path d="M12.5 13.5H25.5M19 13.5V26.5M12.5 13.5L19 20L25.5 13.5" stroke="#ffffff" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="12.5" cy="13.5" r="2.2" fill="#5eead4"/>
+          <circle cx="25.5" cy="13.5" r="2.2" fill="#5eead4"/>
+          <circle cx="19" cy="26.5" r="2.2" fill="#ffffff"/>
+        </svg>
+      </span>
+      <span class="brand-text">TrustMesh<small>DRUNIX PRE-SETTLEMENT FIREWALL</small></span>
+    </a>
+    <div class="top-center"><span class="live-dot"></span><span>Real-Time Fraud Gate</span><i></i><span class="top-muted">Explainable AI + Hyperledger DRUNIX + Nfinite UMI</span></div>
     <div class="top-right"><span class="network-indicator"><b></b><span id="service-status">Connecting API…</span></span><span class="avatar">TM</span></div>
   </header>
+
   <main class="shell">
     <section class="heading-row">
-      <div><div class="eyebrow">TRUST & SAFETY / UPI NETWORK</div><h1>Payment protection</h1><p class="subhead">Screen transfers before settlement. Explore network relationships and review decisions.</p></div>
-      <div class="dataset-tag"><span class="dataset-icon">◈</span><span><b id="dataset-count">Loading network…</b><small>SYNTHETIC NETWORK · 4 BANKS</small></span></div>
-    </section>
-    <section class="metrics" aria-label="Network summary">
-      <article class="metric"><div class="metric-label">NETWORK PAYMENTS</div><div class="metric-value" id="metric-transactions">—</div><div class="metric-foot">synthetic history indexed</div></article>
-      <article class="metric"><div class="metric-label">ACCOUNTS MONITORED</div><div class="metric-value" id="metric-accounts">—</div><div class="metric-foot">across participating banks</div></article>
-      <article class="metric"><div class="metric-label">SCREENED THIS SESSION</div><div class="metric-value" id="metric-screened">0</div><div class="metric-foot">live decisions from this workbench</div></article>
-      <article class="metric"><div class="metric-label">PAYMENTS STOPPED</div><div class="metric-value" id="metric-blocked">0</div><div class="metric-foot"><span class="red-text" id="metric-stopped-amount">₹0</span> protected</div></article>
+      <div>
+        <div class="eyebrow">PRE-SETTLEMENT TRUST &amp; GOVERNANCE WORKBENCH</div>
+        <h1>Payment protection &amp; audit console</h1>
+        <p class="subhead">Screen transfers before finality, inspect explainable reason codes, verify DRUNIX consensus, and explore multi-bank networks.</p>
+      </div>
+      <div class="dataset-tag">
+        <span class="dataset-icon">◈</span>
+        <span><b id="dataset-count">Loading network…</b><small>4-BANK SYNTHETIC GRAPH · REAL-TIME ENGINE</small></span>
+      </div>
     </section>
 
+    <section class="metrics" aria-label="Network summary">
+      <article class="metric"><div class="metric-label">NETWORK PAYMENTS</div><div class="metric-value" id="metric-transactions">—</div><div class="metric-foot">synthetic history indexed</div></article>
+      <article class="metric"><div class="metric-label">ACCOUNTS MONITORED</div><div class="metric-value" id="metric-accounts">—</div><div class="metric-foot">across SBI, HDFC, ICICI &amp; Axis</div></article>
+      <article class="metric"><div class="metric-label">SCREENED THIS SESSION</div><div class="metric-value" id="metric-screened">0</div><div class="metric-foot">live decisions from this workbench</div></article>
+      <article class="metric"><div class="metric-label">PAYMENTS STOPPED</div><div class="metric-value" id="metric-blocked">0</div><div class="metric-foot"><span class="red-text" id="metric-stopped-amount">₹0</span> protected before settlement</div></article>
+    </section>
+
+    <!-- Verdict Spotlight (updates dynamically on screening/selection) -->
+    <section class="verdict-spotlight" id="verdict-spotlight" hidden></section>
+
+    <!-- Operations, Governance, DRUNIX & Explainability Hub at TOP of page -->
+    <section class="panel decision-panel decision-panel-top">
+      <div class="tabs-head">
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="decisions">Recent decisions <span id="decision-tab-count">0</span></button>
+          <button class="tab" data-tab="reviews">Review queue <span id="review-tab-count">0</span></button>
+          <button class="tab" data-tab="ledger">DRUNIX ledger</button>
+          <button class="tab" data-tab="governance">Model &amp; drift <span id="drift-tab-badge">OK</span></button>
+          <button class="tab" data-tab="umi">UMI settlements</button>
+          <button class="tab" data-tab="registry">Fraud registry</button>
+          <button class="tab" data-tab="audit">Audit trail</button>
+        </div>
+        <div class="table-actions">
+          <span class="refresh-state"><i></i> AUTO-UPDATED</span>
+          <button id="refresh-data" class="icon-button" title="Refresh data">↻</button>
+        </div>
+      </div>
+      <div class="table-container" id="table-container"></div>
+    </section>
+
+    <!-- Knowledge Graph + Screen Form Workspace -->
     <section class="workspace">
       <article class="panel graph-panel">
-        <div class="panel-head graph-head"><div><div class="panel-kicker">NETWORK INTELLIGENCE</div><h2>Knowledge graph</h2><p>Accounts, payments, and shared identity signals</p></div><div class="graph-tools"><label class="searchbox"><span>⌕</span><input id="entity-search" placeholder="Find account, VPA, merchant…" autocomplete="off"><kbd>⌘ K</kbd></label><select id="graph-depth" aria-label="Graph depth"><option value="1">1 hop</option><option selected value="2">2 hops</option><option value="3">3 hops</option></select></div></div>
-        <div class="graph-legend"><span><i class="legend-dot account"></i>Account</span><span><i class="legend-dot merchant"></i>Merchant</span><span><i class="legend-dot device"></i>Device / SIM</span><span><i class="legend-line payment"></i>Payment</span><span><i class="legend-line identity"></i>Identity link</span><span class="risk-legend"><i></i>higher risk</span></div>
-        <div class="graph-wrap" id="graph-wrap"><svg id="knowledge-graph" role="img" aria-label="Interactive TrustMesh account knowledge graph"></svg><div class="graph-empty" id="graph-empty" hidden>Search for an account or merchant to inspect its network.</div><div class="graph-stats" id="graph-stats">Loading graph…</div></div>
-        <div class="entity-strip" id="entity-strip"><span class="entity-placeholder">Select a node to inspect its activity and risk evidence.</span><span id="entity-actions"></span></div>
-        <div class="graph-foot"><span id="focus-caption">Select a node to inspect it</span><button class="text-button" id="network-home">Network overview <span>↗</span></button></div>
+        <div class="panel-head graph-head">
+          <div>
+            <div class="panel-kicker">INTERACTIVE NETWORK INTELLIGENCE</div>
+            <h2>Knowledge graph</h2>
+            <p>Scroll or use zoom controls, drag to pan, and hover any node to inspect risk connections.</p>
+          </div>
+          <div class="graph-tools">
+            <label class="searchbox"><span>⌕</span><input id="entity-search" placeholder="Find account, VPA, merchant…" autocomplete="off"><kbd>⌘K</kbd></label>
+            <select id="graph-depth" aria-label="Graph depth"><option value="1">1 hop</option><option selected value="2">2 hops</option><option value="3">3 hops</option></select>
+            <div class="zoom-controls" aria-label="Graph zoom controls">
+              <button type="button" id="zoom-out" class="zoom-btn" title="Zoom out">−</button>
+              <span id="zoom-level" class="zoom-readout">100%</span>
+              <button type="button" id="zoom-in" class="zoom-btn" title="Zoom in">+</button>
+              <button type="button" id="zoom-reset" class="zoom-btn zoom-fit" title="Reset view">Fit</button>
+            </div>
+          </div>
+        </div>
+        <div class="graph-legend">
+          <span><i class="legend-dot account"></i>Account</span>
+          <span><i class="legend-dot merchant"></i>Merchant</span>
+          <span><i class="legend-dot device"></i>Device / SIM</span>
+          <span><i class="legend-line payment"></i>Payment</span>
+          <span><i class="legend-line identity"></i>Identity link</span>
+          <span class="risk-legend"><i></i>Higher risk</span>
+        </div>
+        <div class="graph-wrap" id="graph-wrap">
+          <svg id="knowledge-graph" role="img" aria-label="Interactive TrustMesh account knowledge graph"></svg>
+          <div class="graph-tooltip" id="graph-tooltip" hidden></div>
+          <div class="graph-empty" id="graph-empty" hidden>Search for an account or merchant to inspect its network.</div>
+          <div class="graph-stats" id="graph-stats">Loading graph…</div>
+        </div>
+        <div class="entity-strip" id="entity-strip"><span class="entity-placeholder">Hover or click any node in the graph to inspect details and autofill transfers.</span><span id="entity-actions"></span></div>
+        <div class="graph-foot"><span id="focus-caption">Select a node to inspect it</span><button class="text-button" id="network-home">Reset to network overview ↗</button></div>
       </article>
 
       <aside class="panel screen-panel">
-        <div class="panel-head"><div class="panel-kicker">PRE-SETTLEMENT</div><h2>Screen a payment</h2><p>Run the TrustMesh agents on a transfer.</p></div>
+        <div class="panel-head"><div class="panel-kicker">PRE-SETTLEMENT GATE</div><h2>Screen a payment</h2><p>Evaluate transfer risk &amp; inspect additive reason codes.</p></div>
         <form id="screen-form">
-          <label class="field-label" for="sender">FROM <span>Sender account</span></label><div class="input-wrap"><span class="input-symbol">↗</span><input id="sender" list="accounts-list" placeholder="Search account or paste ID" required><datalist id="accounts-list"></datalist></div>
-          <label class="field-label" for="receiver">TO <span>Account or merchant</span></label><div class="input-wrap"><span class="input-symbol down">↙</span><input id="receiver" list="accounts-list" placeholder="Search account, merchant, VPA" required><datalist id="accounts-list"></datalist></div>
+          <label class="field-label" for="sender">FROM <span>Sender account</span></label><div class="input-wrap"><span class="input-symbol">↗</span><input id="sender" list="accounts-list" placeholder="e.g. acc_000001 or mule_01_a" required><datalist id="accounts-list"></datalist></div>
+          <label class="field-label" for="receiver">TO <span>Account or merchant</span></label><div class="input-wrap"><span class="input-symbol down">↙</span><input id="receiver" list="accounts-list" placeholder="e.g. mer_001 or mule_01_b" required><datalist id="accounts-list"></datalist></div>
           <label class="field-label" for="amount">AMOUNT <span>INR</span></label><div class="amount-wrap"><span>₹</span><input id="amount" type="number" min="1" step="1" placeholder="0.00" required></div>
-          <label class="field-label" for="remark">UPI REMARK <span>optional · Laya NLP</span></label><div class="input-wrap"><span class="input-symbol">✎</span><input id="remark" maxlength="300" placeholder="e.g. FreshMart order or URGENT KYC verify now"></div>
+          <label class="field-label" for="remark">UPI REMARK <span>optional · Laya NLP</span></label><div class="input-wrap"><span class="input-symbol">✎</span><input id="remark" maxlength="300" placeholder="e.g. FreshMart or URGENT KYC verify now"></div>
           <div class="signals-title">TRANSACTION SIGNALS <span>optional context</span></div>
-          <div class="signal-list"><label class="check-row"><input id="new-device" type="checkbox"><span class="checkmark"></span><span>New or unrecognised device</span><span class="signal-info" title="Device is not in the sender's known profile">i</span></label><label class="check-row"><input id="new-sim" type="checkbox"><span class="checkmark"></span><span>SIM changed recently</span><span class="signal-info" title="Recent SIM change is a takeover signal">i</span></label><label class="check-row"><input id="impossible-travel" type="checkbox"><span class="checkmark"></span><span>Impossible travel detected</span><span class="signal-info" title="1150 km in four minutes">i</span></label><label class="check-row"><input id="scripted-input" type="checkbox"><span class="checkmark"></span><span>Scripted interaction pattern</span><span class="signal-info" title="Robotic tap timing">i</span></label></div>
+          <div class="signal-list">
+            <label class="check-row"><input id="new-device" type="checkbox"><span class="checkmark"></span><span>New or unrecognised device</span><span class="signal-info" title="Device is not in the sender's known profile">i</span></label>
+            <label class="check-row"><input id="new-sim" type="checkbox"><span class="checkmark"></span><span>SIM changed recently</span><span class="signal-info" title="Recent SIM change is a takeover signal">i</span></label>
+            <label class="check-row"><input id="impossible-travel" type="checkbox"><span class="checkmark"></span><span>Impossible travel detected</span><span class="signal-info" title="1150 km in four minutes">i</span></label>
+            <label class="check-row"><input id="scripted-input" type="checkbox"><span class="checkmark"></span><span>Scripted interaction pattern</span><span class="signal-info" title="Robotic tap timing">i</span></label>
+          </div>
           <button class="primary-button" id="screen-button" type="submit"><span>Screen transaction</span><span>→</span></button>
-          <p class="form-note"><span>◈</span> Decision is recorded before the payment can settle.</p>
+          <p class="form-note"><span>◈</span> Evaluated pre-settlement before funds can move.</p>
           <details class="umi-gate-details">
             <summary>Screen a UMI DvP settlement</summary>
-            <p class="umi-help">TrustMesh will screen the SI13 payment leg. APPROVE stages it for a separate submit action; HOLD waits for analyst review; BLOCK never calls ReqSettle.</p>
+            <p class="umi-help">TrustMesh screens the SI13 payment leg first: APPROVE stages it for manual submission; HOLD pauses for analyst review; BLOCK never calls ReqSettle.</p>
             <label class="field-label" for="umi-settlement-id">SETTLEMENT ID</label><input class="umi-input" id="umi-settlement-id" placeholder="SETTLE-T2BOND-2025-001">
             <label class="field-label" for="umi-asset-type">ASSET TYPE</label><input class="umi-input" id="umi-asset-type" value="T2BOND">
             <label class="field-label" for="umi-use-case">USE CASE ID</label><input class="umi-input" id="umi-use-case" value="dvp-t2bond-001">
@@ -60,12 +145,24 @@
       </aside>
     </section>
 
-    <section class="panel decision-panel">
-      <div class="tabs-head"><div class="tabs" role="tablist"><button class="tab active" data-tab="decisions">Recent decisions <span id="decision-tab-count">0</span></button><button class="tab" data-tab="reviews">Review queue <span id="review-tab-count">0</span></button><button class="tab" data-tab="governance">Model &amp; drift <span id="drift-tab-badge">OK</span></button><button class="tab" data-tab="umi">UMI settlements</button><button class="tab" data-tab="registry">Fraud registry</button><button class="tab" data-tab="ledger">DRUNIX ledger</button><button class="tab" data-tab="audit">Audit trail</button></div><div class="table-actions"><span class="refresh-state"><i></i> AUTO-UPDATED</span><button id="refresh-data" class="icon-button" title="Refresh data">↻</button></div></div>
-      <div class="table-container" id="table-container"></div>
-    </section>
-    <footer><span>TrustMesh <b>·</b> pre-settlement risk orchestration</span><span>SYNTHETIC DATA <b>·</b> DRUNIX + UMI GATES</span></footer>
+    <footer><span>TrustMesh <b>·</b> Pre-Settlement AI &amp; DRUNIX Governance Workbench</span><span>SYNTHETIC NETWORK · EXPLAINABLE REASON CODES · DRUNIX + UMI GATES</span></footer>
   </main>
+
+  <!-- Full-Screen / Spacious Decision & Reason Code Explanation Modal -->
+  <div class="modal-backdrop" id="explain-modal" hidden role="dialog" aria-modal="true" aria-labelledby="explain-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="panel-kicker">GLASS-BOX VERDICT &amp; REASON CODE EXPLAINER</div>
+          <h2 id="explain-title">Transaction Decision Breakdown</h2>
+        </div>
+        <button type="button" class="modal-close" id="explain-close" aria-label="Close explanation">✕</button>
+      </div>
+      <div class="modal-body" id="explain-body"></div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status"></div>
   <script src="/app.js" defer></script>
-</body></html>
+</body>
+</html>

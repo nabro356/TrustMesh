@@ -2,13 +2,55 @@ const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
 const money = n => `₹${Number(n || 0).toLocaleString('en-IN')}`;
 const num = n => Number(n || 0).toLocaleString('en-IN');
-const short = s => (s || '').length > 18 ? `${s.slice(0, 8)}…${s.slice(-5)}` : (s || '—');
-const state = { focus: '', tab: 'decisions', graph: null, selected: null, searchTimer: 0, searchResults: [], umiEnabled: false, umiReachable: false, lastSim: null, lastReplay: null };
-async function api(url, options) { const response = await fetch(url, options); const data = await response.json(); if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`); return data; }
-function toast(message) { const element = $('#toast'); element.textContent = message; element.classList.add('show'); clearTimeout(toast.timer); toast.timer = setTimeout(() => element.classList.remove('show'), 2800); }
-function escapeHtml(value) { return String(value ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]); }
+const short = s => (s || '').length > 20 ? `${s.slice(0, 10)}…${s.slice(-6)}` : (s || '—');
+const riskPct = v => `${Math.round(Number(v || 0) * 100)}%`;
+
+const state = {
+  focus: '',
+  tab: 'decisions',
+  graph: null,
+  selected: null,
+  searchTimer: 0,
+  searchResults: [],
+  umiEnabled: false,
+  umiReachable: false,
+  lastSim: null,
+  lastReplay: null,
+  lastDecision: null,
+  decisionsById: new Map(),
+  drunixEnabled: false,
+  zoom: 1,
+  panX: 0,
+  panY: 0,
+  isPanning: false,
+  panStartX: 0,
+  panStartY: 0,
+  svgWidth: 780,
+  svgHeight: 490,
+};
+
+async function api(url, options) {
+  const response = await fetch(url, options);
+  const data = await response.json();
+  if (!response.ok) throw new Error(data.error || `HTTP ${response.status}`);
+  return data;
+}
+
+function toast(message) {
+  const element = $('#toast');
+  element.textContent = message;
+  element.classList.add('show');
+  clearTimeout(toast.timer);
+  toast.timer = setTimeout(() => element.classList.remove('show'), 3200);
+}
+
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+}
+
 function renderOverview(o) {
-  $('#service-status').textContent = `${o.umi?.enabled?'UMI gate enabled':'UMI gate off'} · ${o.ledger?.enabled?'DRUNIX writes required':'DRUNIX local-only'}`;
+  state.drunixEnabled = !!o.ledger?.enabled;
+  $('#service-status').textContent = `${o.umi?.enabled ? 'UMI gate enabled' : 'UMI gate off'} · ${state.drunixEnabled ? 'DRUNIX ledger live' : 'DRUNIX preview (local mode)'}`;
   $('#dataset-count').textContent = `${num(o.transactionCount)} payments indexed`;
   $('#metric-transactions').textContent = num(o.transactionCount);
   $('#metric-accounts').textContent = num(o.accountCount);
@@ -16,104 +58,1070 @@ function renderOverview(o) {
   $('#metric-blocked').textContent = num(o.counters.blocked);
   $('#metric-stopped-amount').textContent = `${money(o.counters.stoppedAmount)} protected`;
   $('#review-tab-count').textContent = o.reviewCount;
+
   const driftBadge = $('#drift-tab-badge');
   if (driftBadge && o.drift) {
     driftBadge.textContent = o.drift.overallStatus === 'DRIFT_ALERT' ? 'DRIFT' : o.drift.overallStatus === 'MODERATE_SHIFT' ? 'SHIFT' : 'OK';
-    driftBadge.style.background = o.drift.overallStatus === 'DRIFT_ALERT' ? '#fff0f1' : o.drift.overallStatus === 'MODERATE_SHIFT' ? '#fff4df' : '#e8f6f0';
-    driftBadge.style.color = o.drift.overallStatus === 'DRIFT_ALERT' ? '#c5354b' : o.drift.overallStatus === 'MODERATE_SHIFT' ? '#a45c00' : '#087f5b';
+    driftBadge.style.background = o.drift.overallStatus === 'DRIFT_ALERT' ? '#fef2f2' : o.drift.overallStatus === 'MODERATE_SHIFT' ? '#fffbeb' : '#ecfdf5';
+    driftBadge.style.color = o.drift.overallStatus === 'DRIFT_ALERT' ? '#b91c1c' : o.drift.overallStatus === 'MODERATE_SHIFT' ? '#b45309' : '#047857';
   }
 }
+
 function setOptions(results) {
-  const list = $('#accounts-list'); list.replaceChildren();
-  for (const item of results) { const option = document.createElement('option'); option.value = item.id; option.label = `${item.label} · ${item.bank} · ${item.vpa || item.type}`; list.append(option); }
+  const list = $('#accounts-list');
+  list.replaceChildren();
+  for (const item of results) {
+    const option = document.createElement('option');
+    option.value = item.id;
+    option.label = `${item.label} · ${item.bank} · ${item.vpa || item.type}`;
+    list.append(option);
+  }
 }
-function colorFor(n) { if (n.type === 'merch') return '#42a88a'; if (n.type === 'dev' || n.type === 'sim') return '#9b8aca'; const risk = Number(n.risk || 0); return risk > .72 ? '#d65467' : risk > .38 ? '#e8a54c' : '#718bb7'; }
+
+const verdictClass = v => v === 'APPROVE' ? 'approve' : v === 'HOLD' ? 'hold' : 'block';
+const verdictVerb = v => v === 'APPROVE' ? 'APPROVED (Cleared Before Settlement)' : v === 'HOLD' ? 'HELD FOR ANALYST REVIEW' : 'BLOCKED BEFORE SETTLEMENT';
+
+/* ==================== INTERACTIVE KNOWLEDGE GRAPH ==================== */
+
+function colorFor(n) {
+  if (n.type === 'merch') return '#10b981';
+  if (n.type === 'dev' || n.type === 'sim') return '#8b5cf6';
+  const risk = Number(n.risk || 0);
+  return risk > 0.72 ? '#dc2626' : risk > 0.38 ? '#f59e0b' : '#3b82f6';
+}
+
 function layoutNodes(data, width, height) {
-  const nodes = data.nodes, focus = nodes.find(n => n.id === data.focus) || nodes[0];
-  const cx = width / 2, cy = height / 2, pos = new Map();
+  const nodes = data.nodes || [];
+  const focus = nodes.find(n => n.id === data.focus) || nodes[0];
+  const cx = width / 2;
+  const cy = height / 2;
+  const pos = new Map();
   if (!focus) return pos;
+
   pos.set(focus.id, { x: cx, y: cy });
   const linked = new Map();
-  for (const e of [...data.edges, ...data.relationships]) { const a=linked.get(e.source)||[]; a.push(e.target); linked.set(e.source,a); const b=linked.get(e.target)||[]; b.push(e.source); linked.set(e.target,b); }
-  const groups = new Map(); let queue = [focus.id], seen = new Set(queue);
-  while (queue.length) { const next=[]; for (const id of queue) for (const other of linked.get(id)||[]) if (!seen.has(other)) {seen.add(other);next.push(other); } queue=next; }
-  const remaining = nodes.filter(n => n.id !== focus.id), isPeripheral = n => ['dev','sim'].includes(n.type);
-  const core = remaining.filter(n => !isPeripheral(n)), peripheral = remaining.filter(isPeripheral);
-  const radius = Math.min(width*.39, height*.40), banks = ['SBI','HDFC','ICICI','Axis'];
-  const bankCenter = { SBI:[cx-width*.22,cy-height*.20], HDFC:[cx+width*.22,cy-height*.20], ICICI:[cx-width*.22,cy+height*.20], Axis:[cx+width*.22,cy+height*.20] };
+  for (const e of [...data.edges, ...data.relationships]) {
+    if (!linked.has(e.source)) linked.set(e.source, []);
+    if (!linked.has(e.target)) linked.set(e.target, []);
+    linked.get(e.source).push(e.target);
+    linked.get(e.target).push(e.source);
+  }
+
+  const remaining = nodes.filter(n => n.id !== focus.id);
+  const isPeripheral = n => n.type === 'dev' || n.type === 'sim';
+  const core = remaining.filter(n => !isPeripheral(n));
+  const peripheral = remaining.filter(isPeripheral);
+
+  const bankCenter = {
+    SBI: [cx - width * 0.25, cy - height * 0.22],
+    HDFC: [cx + width * 0.25, cy - height * 0.22],
+    ICICI: [cx - width * 0.25, cy + height * 0.22],
+    Axis: [cx + width * 0.25, cy + height * 0.22],
+  };
+
   const bankCounts = new Map();
-  for (let i=0;i<core.length;i++) { const n=core[i], bank=n.bank||'SBI', center=bankCenter[bank]||[cx,cy], count=bankCounts.get(bank)||0; bankCounts.set(bank,count+1); const angle=count*2.39996, r=28+Math.sqrt(count)*16; pos.set(n.id,{x:Math.max(20,Math.min(width-20,center[0]+Math.cos(angle)*r)),y:Math.max(22,Math.min(height-24,center[1]+Math.sin(angle)*r))}); }
-  for (let i=0;i<peripheral.length;i++) { const n=peripheral[i], related=(linked.get(n.id)||[]).map(id=>pos.get(id)).find(Boolean), a=i*2.4; pos.set(n.id,related?{x:Math.max(12,Math.min(width-12,related.x+Math.cos(a)*30)),y:Math.max(14,Math.min(height-14,related.y+Math.sin(a)*28))}:{x:cx+Math.cos(a)*radius,y:cy+Math.sin(a)*radius}); }
+  for (const n of core) {
+    const bank = n.bank || 'SBI';
+    const center = bankCenter[bank] || [cx, cy];
+    const count = bankCounts.get(bank) || 0;
+    bankCounts.set(bank, count + 1);
+    const angle = count * 2.39996;
+    const r = 38 + Math.sqrt(count) * 28;
+    pos.set(n.id, {
+      x: Math.max(46, Math.min(width - 46, center[0] + Math.cos(angle) * r)),
+      y: Math.max(36, Math.min(height - 40, center[1] + Math.sin(angle) * r)),
+    });
+  }
+
+  for (let i = 0; i < peripheral.length; i++) {
+    const n = peripheral[i];
+    const anchor = (linked.get(n.id) || []).map(id => pos.get(id)).find(Boolean);
+    const a = i * 2.15;
+    pos.set(n.id, anchor
+      ? { x: Math.max(34, Math.min(width - 34, anchor.x + Math.cos(a) * 44)), y: Math.max(30, Math.min(height - 34, anchor.y + Math.sin(a) * 38)) }
+      : { x: cx + Math.cos(a) * 140, y: cy + Math.sin(a) * 110 });
+  }
+
+  // Lightweight collision-repulsion pass so nodes never stack on top of one another
+  const ids = [...pos.keys()];
+  const minDist = 42;
+  for (let iter = 0; iter < 26; iter++) {
+    for (let i = 0; i < ids.length; i++) {
+      for (let j = i + 1; j < ids.length; j++) {
+        const a = pos.get(ids[i]);
+        const b = pos.get(ids[j]);
+        const dx = b.x - a.x;
+        const dy = b.y - a.y;
+        const dist = Math.hypot(dx, dy) || 0.5;
+        if (dist < minDist) {
+          const push = (minDist - dist) * 0.35;
+          const ux = dx / dist;
+          const uy = dy / dist;
+          if (ids[i] !== focus.id) { a.x -= ux * push; a.y -= uy * push; }
+          if (ids[j] !== focus.id) { b.x += ux * push; b.y += uy * push; }
+        }
+      }
+    }
+    for (const id of ids) {
+      if (id === focus.id) continue;
+      const p = pos.get(id);
+      p.x = Math.max(38, Math.min(width - 38, p.x));
+      p.y = Math.max(30, Math.min(height - 36, p.y));
+    }
+  }
   return pos;
 }
-function renderGraph(data) {
-  state.graph=data; state.focus=data.focus;
-  const svg=$('#knowledge-graph'), wrap=$('#graph-wrap'), box=wrap.getBoundingClientRect(), width=Math.max(360,box.width), height=box.height;
-  svg.setAttribute('viewBox',`0 0 ${width} ${height}`); svg.replaceChildren();
-  const pos=layoutNodes(data,width,height), ns='http://www.w3.org/2000/svg', defs=document.createElementNS(ns,'defs'), marker=document.createElementNS(ns,'marker');
-  marker.setAttribute('id','arrow');marker.setAttribute('viewBox','0 0 8 8');marker.setAttribute('refX','7');marker.setAttribute('refY','4');marker.setAttribute('markerWidth','5');marker.setAttribute('markerHeight','5');marker.setAttribute('orient','auto'); const arrow=document.createElementNS(ns,'path');arrow.setAttribute('d','M 0 0 L 8 4 L 0 8 z');arrow.setAttribute('fill','#6c8ee8');marker.append(arrow);defs.append(marker);svg.append(defs);
-  const edgeLayer=document.createElementNS(ns,'g');
-  const drawEdge=(e,kind)=>{const a=pos.get(e.source),b=pos.get(e.target);if(!a||!b)return; const path=document.createElementNS(ns,'path');path.setAttribute('d',`M ${a.x} ${a.y} L ${b.x} ${b.y}`);path.setAttribute('class',kind==='payment'?`edge-payment ${e.truth==='fraud'?'fraud':''}`:'edge-identity');if(kind==='payment')path.setAttribute('marker-end','url(#arrow)');path.setAttribute('data-tip',kind==='payment'?`${money(e.amount)} · ${e.verdict||'historical'}`:`${e.kind==='dev'?'Shared device':'SIM association'}`);edgeLayer.append(path);};
-  for(const edge of data.relationships)drawEdge(edge,'relationship'); for(const edge of data.edges)drawEdge(edge,'payment'); svg.append(edgeLayer);
-  const nodeLayer=document.createElementNS(ns,'g');
-  for(const n of data.nodes){const p=pos.get(n.id);if(!p)continue;const g=document.createElementNS(ns,'g');g.setAttribute('class',`node ${state.selected===n.id?'selected':''}`);g.setAttribute('transform',`translate(${p.x},${p.y})`);g.dataset.id=n.id;
-    const isEntity=n.type==='acct'||n.type==='merch';
-    if(n.flagged||n.risk>.84){const halo=document.createElementNS(ns,'circle');halo.setAttribute('r',n.id===data.focus?17:11);halo.setAttribute('class','risk-halo');g.append(halo);}
-    let shape;if(n.type==='merch'){shape=document.createElementNS(ns,'rect');shape.setAttribute('x','-6');shape.setAttribute('y','-6');shape.setAttribute('width','12');shape.setAttribute('height','12');shape.setAttribute('rx','2');}else{shape=document.createElementNS(ns,'circle');shape.setAttribute('r',n.id===data.focus?9:isEntity?6:4.7);}
-    shape.setAttribute('fill',colorFor(n));g.append(shape);
-    if(n.id===data.focus){const ring=document.createElementNS(ns,'circle');ring.setAttribute('r','13');ring.setAttribute('fill','none');ring.setAttribute('stroke','#2f57c2');ring.setAttribute('stroke-width','1.2');g.append(ring);}
-    if(n.id===data.focus||isEntity){const label=document.createElementNS(ns,'text');label.setAttribute('x','10');label.setAttribute('y','3');label.setAttribute('class','node-label');label.textContent=(n.label||n.id).slice(0,22);g.append(label);}
-    g.addEventListener('click',()=>inspect(n.id)); g.addEventListener('mouseenter',ev=>showTip(ev,n));g.addEventListener('mouseleave',hideTip);nodeLayer.append(g);
+
+function applyViewportTransform() {
+  const vp = $('#graph-viewport');
+  if (vp) {
+    vp.setAttribute('transform', `translate(${state.panX.toFixed(1)}, ${state.panY.toFixed(1)}) scale(${state.zoom.toFixed(3)})`);
   }
-  svg.append(nodeLayer);
-  $('#graph-stats').textContent=`${num(data.counts.nodes)} nodes · ${num(data.counts.payments)} payments · ${num(data.counts.relationships)} identity links`;
-  $('#graph-empty').hidden=true; $('#focus-caption').textContent=`Network around ${data.center}`;
+  const readout = $('#zoom-level');
+  if (readout) readout.textContent = `${Math.round(state.zoom * 100)}%`;
+  const svg = $('#knowledge-graph');
+  if (svg) svg.classList.toggle('show-all-labels', state.zoom >= 1.35);
 }
-let tip;
-function showTip(ev,n){hideTip();tip=document.createElementNS('http://www.w3.org/2000/svg','title');tip.textContent=`${n.label} · ${n.bank||n.type} · risk ${Math.round((n.risk||0)*100)}%`;ev.currentTarget.append(tip);}
-function hideTip(){if(tip){tip.remove();tip=null;}}
-async function loadGraph(focus=state.focus,depth=$('#graph-depth').value){try{const data=await api(`/api/graph?focus=${encodeURIComponent(focus||'')}&hops=${depth}`);renderGraph(data);}catch(e){toast(e.message);}}
-function riskPct(v){return `${Math.round(Number(v||0)*100)}%`;}
-async function inspect(id){state.selected=id;try{const n=await api(`/api/entities/${encodeURIComponent(id)}`);$('#focus-caption').textContent=`${n.label} · ${n.bank||n.type} · ${n.id}`;$('#entity-strip').innerHTML=`<div class="entity-detail"><strong>${escapeHtml(n.label)}</strong><span class="entity-id">${escapeHtml(n.id)}</span><span class="entity-risk">Risk ${riskPct(n.risk)}${n.flagged?' · registry flagged':''}</span></div><div class="entity-actions"><button data-use="from">Use as sender</button>${n.type==='merch'?'':'<button data-use="to">Use as payee</button>'}</div>`;$('#entity-strip').querySelector('[data-use="from"]')?.addEventListener('click',()=>{$('#sender').value=n.id;toast(`${n.label} set as sender`)});$('#entity-strip').querySelector('[data-use="to"]')?.addEventListener('click',()=>{$('#receiver').value=n.id;toast(`${n.label} set as payee`)});if(n.type==='acct'){setOptions([{id:n.id,label:n.label,bank:n.bank,vpa:n.vpa,type:n.type},...state.searchResults]);$('#sender').value=$('#sender').value||n.id;}state.selected=id;}catch(e){toast(e.message);}}
-const verdictClass=v=>v==='APPROVE'?'approve':v==='HOLD'?'hold':'block';
-function tierLabel(tier){if(tier==='TIER_2_LAYA_NLP')return '<span class="tier-badge laya">T2 · LAYA NLP</span>';if(tier==='TIER_3_ANALYST_HOLD')return '<span class="tier-badge hold">T3 · ANALYST</span>';if(tier==='TIER_1_REGISTRY_VETO')return '<span class="tier-badge">T1 · REGISTRY</span>';return '<span class="tier-badge">T1 · FAST GATE</span>';}
-function renderReasonCodes(codes){if(!codes||!codes.length)return '<span class="mono">Baseline low risk</span>';return codes.slice(0,3).map(c=>`<span class="code-pill" title="${escapeHtml(c.detail||c.title)}">${escapeHtml(c.code)} <b>${c.logitDelta>=0?'+':''}${Number(c.logitDelta).toFixed(2)}</b></span>`).join('');}
-function renderBriefHtml(b){if(!b)return '';const drivers=(b.primaryDrivers||[]).map(d=>`<div>• ${escapeHtml(d)}</div>`).join('');const mit=(b.mitigatingFactors||[]).length?`<div><strong>Mitigating:</strong> ${escapeHtml(b.mitigatingFactors.join(' · '))}</div>`:'';const laya=b.layaNote?`<div><strong>Laya NLP:</strong> ${escapeHtml(b.layaNote)}</div>`:'';const chal=b.challengerNote?`<div><strong>Shadow ML:</strong> ${escapeHtml(b.challengerNote)}</div>`:'';const llm=b.narrative?`<div><strong>Advisory Summary:</strong> ${escapeHtml(b.narrative)}</div>`:'';return `<div class="brief-box"><strong>Analyst Brief (${escapeHtml(b.source)})</strong>${drivers}${mit}${laya}${chal}${llm}<div><strong>Action:</strong> ${escapeHtml(b.recommendation)}</div></div>`;}
-function renderShapeBars(scores){if(!scores||!scores.length)return '';const maxAbs=Math.max(0.5,...scores.map(v=>Math.abs(v)));return `<div class="shape-bars">${scores.map(v=>{const h=Math.max(4,Math.round((Math.abs(v)/maxAbs)*26));return `<div class="shape-bar ${v>=0?'pos':'neg'}" style="height:${h}px" title="Logit ${v.toFixed(3)}"></div>`;}).join('')}</div>`;}
-function table(headers,rows){return `<table class="data-table"><thead><tr>${headers.map(h=>`<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.join(''):`<tr><td class="empty-row" colspan="${headers.length}">Nothing to show yet.</td></tr>`}</tbody></table>`;}
-function decisionRow(d){const date=new Date(d.at);const chal=d.challenger?`<span class="pill ${verdictClass(d.challenger.verdict)}">${escapeHtml(d.challenger.verdict)} ${riskPct(d.challenger.score)}</span>`:'—';return `<tr><td class="mono">${date.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}</td><td><button class="entity-link" data-entity="${escapeHtml(d.from)}">${escapeHtml(d.fromLabel||short(d.from))}</button></td><td><button class="entity-link" data-entity="${escapeHtml(d.to)}">${escapeHtml(d.toLabel||short(d.to))}</button></td><td class="mono">${money(d.amount)}</td><td><span class="pill ${verdictClass(d.verdict)}">${d.verdict}</span></td><td class="mono">${riskPct(d.score)}</td><td>${tierLabel(d.resolutionTier)}</td><td>${renderReasonCodes(d.reasonCodes)}</td><td>${chal}</td><td>${escapeHtml(d.status||d.reason||'')}</td></tr>`;}
-async function loadTable(){const el=$('#table-container');try{if(state.tab==='decisions'){const d=await api('/api/transactions?limit=30');$('#decision-tab-count').textContent=d.decisions.length;el.innerHTML=table(['TIME','SENDER','PAYEE','AMOUNT','DECISION','RISK','TIER','REASON CODES','EBM SHADOW','STATUS'],d.decisions.map(decisionRow));}
-  else if(state.tab==='reviews'){const d=await api('/api/reviews');$('#review-tab-count').textContent=d.reviews.length;el.innerHTML=table(['TIME','SENDER','PAYEE','AMOUNT','RISK','EVIDENCE & ANALYST BRIEF','ACTION'],d.reviews.map(row=>`<tr><td class="mono">${new Date(row.at).toLocaleTimeString('en-IN')}</td><td>${escapeHtml(row.fromLabel)}</td><td>${escapeHtml(row.toLabel)}</td><td class="mono">${money(row.amount)}</td><td class="mono">${riskPct(row.score)}</td><td>${renderReasonCodes(row.reasonCodes)}${renderBriefHtml(row.brief)}${row.umiIntent?'<br><span class="mono">UMI settlement paused pending review</span>':''}</td><td><div class="review-actions"><button class="small-button allow" data-review="${row.id}" data-action="approve">${row.umiIntent?'Approve + stage UMI':'Approve'}</button><button class="small-button" data-review="${row.id}" data-action="reject">Reject</button></div></td></tr>`));}
-  else if(state.tab==='governance'){const g=await api('/api/governance/overview');const m=g.challenger?.metrics||{};const drift=g.drift||{};const layaStatus=g.laya?.reachable?`<span class="pill approve">LAYA ONLINE (${escapeHtml(g.laya.defaultLane||'multilingual')})</span>`:`<span class="pill hold">LAYA STANDBY (sidecar offline)</span>`;const shapeHtml=(g.challenger?.topShapeCurves||[]).slice(0,4).map(s=>`<div style="margin-top:8px"><div class="mono" style="display:flex;justify-content:space-between"><span>${escapeHtml(s.feature)}</span><span>imp ${Number(s.importance).toFixed(3)}</span></div>${renderShapeBars(s.scores)}</div>`).join('');const ixHtml=(g.challenger?.interactions||[]).map(ix=>`<span class="code-pill">${escapeHtml(ix.name)}</span>`).join('');const simHtml=state.lastSim?`<div class="brief-box" style="max-width:100%;margin-top:10px"><strong>Simulation: ${escapeHtml(state.lastSim.scenario)} (${state.lastSim.simulatedCount} txns)</strong> · Champion approve rate: ${state.lastSim.comparison?.championApproveRate ?? 0}% vs EBM Challenger: ${state.lastSim.comparison?.challengerApproveRate ?? 0}% · Max PSI: <b>${state.lastSim.drift?.maxPsi}</b> (${escapeHtml(state.lastSim.drift?.overallStatus)})${state.lastSim.ledgerEvent?` · DRUNIX ModelGovernance: ${state.lastSim.ledgerEvent.verified?'Verified on-chain':'Local-only (`DRUNIX off`)'}`:''}</div>`:'';el.innerHTML=`<div class="gov-grid"><div class="gov-card"><h3>Champion vs. EBM Shadow Challenger</h3><p>Champion (${escapeHtml(g.champion?.policyVersion)}) runs on-chain-verified deterministic scoring. Shadow Challenger (${escapeHtml(g.challenger?.modelVersion||'unavailable')}) is a trained <b>Explainable Boosting Machine (GAM)</b> giving exact additive shape functions without SHAP.</p><div class="mono">PR-AUC: <b>${m.prAuc??'—'}</b> · ROC-AUC: <b>${m.rocAuc??'—'}</b> · F1: <b>${m.f1At50??'—'}</b> · Brier: <b>${m.brierScore??'—'}</b></div><div class="mono" style="margin-top:4px">Artifact: ${escapeHtml((g.challenger?.artifactHash||'').slice(0,26))}…${g.challenger?.mlflow?` · MLflow: <b>${escapeHtml(g.challenger.mlflow.modelUri)}</b> (run ${escapeHtml((g.challenger.mlflow.runId||'').slice(0,8))})`:''}</div><div style="margin-top:8px">${layaStatus}</div><div style="margin-top:8px"><div class="mono"><b>Learned Pairwise Interactions:</b></div>${ixHtml||'<span class="mono">None</span>'}</div>${shapeHtml}<div class="gov-actions"><button id="gov-register-model" class="primary">Register EBM on DRUNIX</button></div></div><div class="gov-card"><h3>PSI Drift Monitor &amp; Stress Lab</h3><p>Tracks Population Stability Index (PSI) across rolling traffic. Thresholds: &lt;0.10 Stable · 0.10–0.25 Shift · &ge;0.25 Drift Alert (triggers <code>ModelGovernance:RecordDriftEvent</code>).</p><div class="mono">Window: <b>${drift.windowSize||0}</b> txns · Max PSI: <b>${drift.maxPsi||0}</b> · <span class="pill ${drift.overallStatus==='DRIFT_ALERT'?'block':drift.overallStatus==='MODERATE_SHIFT'?'hold':'approve'}">${escapeHtml(drift.overallStatus||'STABLE')}</span> · Agreement: <b>${drift.agreementRate??100}%</b></div><div class="gov-actions"><button data-drift-sim="festival_spike">Simulate Festival Spike (Covariate)</button><button data-drift-sim="slow_mule_split">Simulate Slow-Mule Split (Adversarial)</button><button data-drift-sim="reset">Reset Window</button></div>${simHtml}<div style="margin-top:10px">${table(['FEATURE','PSI','STATUS'],(drift.features||[]).map(f=>`<tr><td>${escapeHtml(f.label)}</td><td class="mono">${f.psi}</td><td><span class="pill ${f.status==='DRIFT_ALERT'?'block':f.status==='MODERATE_SHIFT'?'hold':'approve'}">${escapeHtml(f.status)}</span></td></tr>`))}</div></div></div>`;}
-  else if(state.tab==='umi'){const d=await api('/api/umi/pending');el.innerHTML=`<p class="form-note">${d.enabled?'Only APPROVE decisions are staged here. Submit sends the saved request to UMI ReqSettle.':'UMI gate is disabled. Set TRUSTMESH_UMI_MODE=required and restart the server.'}</p>`+table(['TRUSTMESH DECISION','UMI SETTLEMENT','ASSET','STATUS','ACTION'],d.settlements.map(row=>`<tr><td class="mono">${escapeHtml(row.transactionId)}</td><td class="mono">${escapeHtml(row.settlementId)}</td><td>${escapeHtml(row.assetType)}</td><td>${escapeHtml(row.status)}${row.lastError?`<br><span class="mono">${escapeHtml(row.lastError)}</span>`:''}</td><td>${['READY','ERROR'].includes(row.status)?`<button class="small-button allow" data-umi-submit="${escapeHtml(row.transactionId)}">Submit ReqSettle</button>`:row.status==='SUBMITTING'?'Sending…':row.status==='SUBMITTED'?`HTTP ${escapeHtml(row.submission?.httpStatus||'accepted')}`:'—'}</td></tr>`));}
-  else if(state.tab==='registry'){const d=await api('/api/registry');el.innerHTML=table(['ENTITY','BANK','REASON','SOURCE','FIRST FLAGGED'],d.records.map(r=>`<tr><td><button class="entity-link" data-entity="${escapeHtml(r.id)}">${escapeHtml(r.label)} <span class="mono">${escapeHtml(r.id)}</span></button></td><td>${escapeHtml(r.bank||'—')}</td><td>${escapeHtml(r.reason)}</td><td>${escapeHtml(r.source)}</td><td class="mono">${new Date(r.at).toLocaleString('en-IN')}</td></tr>`));}
-  else if(state.tab==='ledger'){const d=await api('/api/ledger');el.innerHTML=table(['VERIFIED AT','ACTION','APP TRANSACTION','TRANSFER','AMOUNT','VERDICT','LEDGER RECORD'],d.records.map(r=>`<tr><td class="mono">${new Date(r.verifiedAt||r.at).toLocaleString('en-IN')}</td><td>${escapeHtml(r.action||'SCREEN')}</td><td class="mono">${escapeHtml(r.transactionId)}</td><td class="mono">${escapeHtml(short(r.from))} → ${escapeHtml(short(r.to))}</td><td class="mono">${money(r.amount)}</td><td><span class="pill ${verdictClass(r.verdict)}">${escapeHtml(r.verdict)}</span></td><td>${escapeHtml(r.channel||'')} / ${escapeHtml(r.chaincode||'')} · ${escapeHtml(r.auditId||'AuditTrail verified')}</td></tr>`));if(!d.enabled)el.insertAdjacentHTML('afterbegin','<p class="form-note">DRUNIX mode is off. These local decisions are not written to a blockchain.</p>');}
-  else {const d=await api('/api/audit');const replayHtml=state.lastReplay?`<div class="replay-banner ${state.lastReplay.ok?'':'fail'}"><div><b>Deterministic Audit Replay (${escapeHtml(state.lastReplay.transactionId)})</b> · Policy <code>${escapeHtml(state.lastReplay.policyVersion||'legacy')}</code> · Chain Hash: ${state.lastReplay.chainHashValid?'✓':'✗'} · Snapshot Hash: ${state.lastReplay.snapshotValid?'✓':'✗'} · Verdict Match: ${state.lastReplay.matchesRecorded?'✓':'✗'} (${escapeHtml(state.lastReplay.replayedVerdict)})</div><button class="small-button" id="close-replay">Dismiss</button></div>`:'';el.innerHTML=replayHtml+table(['SEQ','TIME','TRANSACTION','POLICY','REASON CODES','DECISION','SNAPSHOT HASH','REPLAY'],d.records.map(r=>`<tr><td class="mono">${r.sequence}</td><td class="mono">${new Date(r.at).toLocaleTimeString('en-IN')}</td><td class="mono">${escapeHtml(short(r.transactionId))}</td><td class="mono">${escapeHtml(r.policyVersion||'v1')}</td><td>${(r.reasonCodes||[]).slice(0,2).map(c=>`<span class="code-pill">${escapeHtml(c)}</span>`).join('')||'—'}</td><td><span class="pill ${verdictClass(r.verdict)}">${r.verdict}</span></td><td class="mono">${escapeHtml((r.snapshotHash||r.hash||'').slice(0,16))}…</td><td><button class="small-button" data-replay="${escapeHtml(r.transactionId)}">Replay &amp; Verify</button></td></tr>`));}
-  el.querySelectorAll('[data-entity]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.entity;loadGraph(id);inspect(id);}));
-  el.querySelectorAll('[data-review]').forEach(b=>b.addEventListener('click',()=>review(b.dataset.review,b.dataset.action)));
-  el.querySelectorAll('[data-umi-submit]').forEach(b=>b.addEventListener('click',()=>submitUmi(b.dataset.umiSubmit,b)));
-  el.querySelectorAll('[data-replay]').forEach(b=>b.addEventListener('click',()=>replayAudit(b.dataset.replay)));
-  el.querySelectorAll('[data-drift-sim]').forEach(b=>b.addEventListener('click',()=>simulateDrift(b.dataset.driftSim,b)));
-  $('#gov-register-model')?.addEventListener('click',registerModelOnDrunix);
-  $('#close-replay')?.addEventListener('click',()=>{state.lastReplay=null;loadTable();});
-}catch(e){el.textContent=e.message;}}
-async function refresh(){try{renderOverview(await api('/api/overview'));await loadTable();}catch(e){toast(e.message);}}
-async function review(id,action){try{const result=await api(action==='approve'?`/api/reviews/${encodeURIComponent(id)}`:'/api/reviews/reject',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({id})});toast(result.umi?.status==='READY'?'Review approved. UMI settlement staged for submission.':`Review ${result.verdict}: ${result.ledger?.verified?'DRUNIX ledger verified':'local only'}`);await refresh();}catch(e){toast(e.message);}}
-async function submitUmi(transactionId,button){button.disabled=true;button.textContent='Submitting…';try{const result=await api('/api/umi/submit',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({transactionId})});toast(`UMI ReqSettle submitted for ${result.settlementId}`);await loadTable();}catch(e){toast(e.message);await loadTable();}finally{button.disabled=false;}}
-async function replayAudit(transactionId){try{state.lastReplay=await api(`/api/audit/${encodeURIComponent(transactionId)}/replay`);toast(state.lastReplay.ok?`Replay verified for ${short(transactionId)}`:`Replay mismatch for ${short(transactionId)}`);await loadTable();}catch(e){toast(e.message);}}
-async function simulateDrift(scenario,button){button.disabled=true;try{const res=await api('/api/governance/drift-simulate',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({scenario})});state.lastSim=scenario==='reset'?null:res;toast(scenario==='reset'?'Drift window reset.':`Simulated ${scenario}: max PSI ${res.drift?.maxPsi} (${res.drift?.overallStatus})`);await refresh();}catch(e){toast(e.message);}finally{button.disabled=false;}}
-async function registerModelOnDrunix(){try{const res=await api('/api/governance/register-model',{method:'POST',headers:{'content-type':'application/json'},body:'{}'});toast(res.ledger?.verified?`EBM ${res.manifest.modelId} registered on DRUNIX`:`EBM ${res.manifest.modelId} logged locally (DRUNIX off)`);await refresh();}catch(e){toast(e.message);}}
-async function checkUmi(){const status=$('#umi-connection-status'),button=$('#umi-preflight-button');try{const [config,health]=await Promise.all([api('/api/umi/status'),api('/api/umi/health')]);state.umiEnabled=!!(config.enabled&&config.mappedParties>=2);state.umiReachable=!!health.reachable;if(!config.enabled){status.textContent=`UMI gate disabled; ${config.mappedParties} risk-party mappings configured`;status.classList.add('umi-status-off');}else if(config.mappedParties<2){status.textContent='Configure at least two UMI wallet mappings in UMI_RISK_PARTY_MAP.';status.classList.add('umi-status-off');}else if(health.reachable){status.textContent='UMI sandbox reachable · risk gate enabled';status.classList.add('umi-status-ready');}else{status.textContent='UMI endpoint unreachable from this server. Risk screening works; ReqSettle needs outbound network access.';status.classList.add('umi-status-off');}button.disabled=!state.umiEnabled;}catch(e){state.umiEnabled=false;state.umiReachable=false;status.textContent=e.message;button.disabled=true;}}
-async function preflightUmi(){const button=$('#umi-preflight-button');button.disabled=true;button.firstElementChild.textContent='Screening UMI payment…';try{const request=JSON.parse($('#umi-request').value);const result=await api('/api/umi/preflight',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({settlementId:$('#umi-settlement-id').value,assetType:$('#umi-asset-type').value,useCaseId:$('#umi-use-case').value,request,newDevice:$('#new-device').checked,newSim:$('#new-sim').checked,impossibleTravel:$('#impossible-travel').checked,scriptedInput:$('#scripted-input').checked})});toast(result.umi?.message||`${result.verdict}: ${result.reason}`);state.tab=result.verdict==='HOLD'?'reviews':'umi';$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===state.tab));await loadGraph(result.from,2);await refresh();}catch(e){toast(e.message);}finally{button.disabled=!state.umiEnabled;button.firstElementChild.textContent='Run risk gate';}}
-async function resolveEntity(value){const q=value.trim();if(!q)return null;const d=await api(`/api/search?q=${encodeURIComponent(q)}`);state.searchResults=d.results;setOptions(d.results);return d.results.find(n=>n.id.toLowerCase()===q.toLowerCase()||n.vpa?.toLowerCase()===q.toLowerCase()||n.label.toLowerCase()===q.toLowerCase())||null;}
-$('#screen-form').addEventListener('submit',async ev=>{ev.preventDefault();const button=$('#screen-button');button.disabled=true;button.firstElementChild.textContent='Screening + ledger…';try{let from=$('#sender').value, to=$('#receiver').value;const [fromMatch,toMatch]=await Promise.all([resolveEntity(from),resolveEntity(to)]);if(fromMatch)from=fromMatch.id;if(toMatch)to=toMatch.id;const result=await api('/api/transactions/analyze',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({from,to,amount:$('#amount').value,remark:$('#remark')?.value||'',newDevice:$('#new-device').checked,newSim:$('#new-sim').checked,impossibleTravel:$('#impossible-travel').checked,scriptedInput:$('#scripted-input').checked})});toast(`${result.verdict} (${result.resolutionTier}): ${result.reason} · ${result.ledger?.verified?'DRUNIX ledger verified':'local only'}`);state.tab='decisions';$$('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab==='decisions'));await loadGraph(result.from,2);await inspect(result.from);await refresh();}catch(e){toast(e.message);}finally{button.disabled=false;button.firstElementChild.textContent='Screen transaction';}});
-$('#umi-preflight-button').addEventListener('click',preflightUmi);
-$('#umi-load-sample')?.addEventListener('click',()=>{const id=`SETTLE-T2BOND-${Date.now().toString().slice(-6)}`;$('#umi-settlement-id').value=id;$('#umi-asset-type').value='T2BOND';$('#umi-use-case').value='dvp-t2bond-001';$('#umi-request').value=JSON.stringify({context:{contractName:'InterLedgerContract',action:'STT3',subtype:'T2BOND',requestId:`req-${Date.now()}`},payload:{interLedger:{settlement:{id,settlementType:'STT3',idempotencyKey:`idem-${Date.now()}`,instructions:[{instructionType:'SI13',sender:'org2@wcbdc.in',receiver:'org1@wcbdc.in',meta:{paymentAmount:750}}]}}}},null,2);toast('Loaded sample STT3 payload for UMI preflight');});
-$('#entity-search').addEventListener('input',ev=>{clearTimeout(state.searchTimer);const query=ev.target.value.trim();if(query.length<2){$('#graph-empty').hidden=true;return;}state.searchTimer=setTimeout(async()=>{try{const d=await api(`/api/search?q=${encodeURIComponent(query)}`);state.searchResults=d.results;setOptions(d.results);if(d.results.length){$('#graph-empty').hidden=true;await loadGraph(d.results[0].id);}else{$('#graph-empty').hidden=false;$('#graph-empty').textContent='No matching accounts, merchants, or VPAs.';}}catch(e){toast(e.message);}},220);});
-$('#entity-search').addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();const item=state.searchResults[0];if(item){loadGraph(item.id);inspect(item.id);}}if((ev.metaKey||ev.ctrlKey)&&ev.key.toLowerCase()==='k'){ev.preventDefault();ev.currentTarget.focus();}});
-$('#graph-depth').addEventListener('change',()=>loadGraph());$('#network-home').addEventListener('click',()=>{state.selected=null;loadGraph('');$('#entity-strip').innerHTML='<span class="entity-placeholder">Select a node to inspect its activity and risk evidence.</span>';});$('#refresh-data').addEventListener('click',refresh);
-$$('.tab').forEach(tab=>tab.addEventListener('click',()=>{state.tab=tab.dataset.tab;$$('.tab').forEach(t=>t.classList.toggle('active',t===tab));loadTable();}));
-window.addEventListener('resize',()=>{if(state.graph)renderGraph(state.graph);});
-Promise.all([api('/api/overview'),api('/api/graph')]).then(([overviewData,graphData])=>{renderOverview(overviewData);renderGraph(graphData);state.focus=graphData.focus;}).catch(e=>toast(e.message));
-loadTable();setInterval(()=>{refresh();},12000);
+
+function zoomBy(factor, anchorX = state.svgWidth / 2, anchorY = state.svgHeight / 2) {
+  const prevZoom = state.zoom;
+  const nextZoom = Math.max(0.55, Math.min(3.5, prevZoom * factor));
+  const scaleChange = nextZoom / prevZoom;
+  state.panX = anchorX - (anchorX - state.panX) * scaleChange;
+  state.panY = anchorY - (anchorY - state.panY) * scaleChange;
+  state.zoom = nextZoom;
+  applyViewportTransform();
+}
+
+function resetView() {
+  state.zoom = 1;
+  state.panX = 0;
+  state.panY = 0;
+  applyViewportTransform();
+}
+
+function renderGraph(data) {
+  state.graph = data;
+  state.focus = data.focus;
+  const svg = $('#knowledge-graph');
+  const wrap = $('#graph-wrap');
+  const box = wrap.getBoundingClientRect();
+  const width = Math.max(420, box.width || 780);
+  const height = box.height || 490;
+  state.svgWidth = width;
+  state.svgHeight = height;
+
+  svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+  svg.replaceChildren();
+
+  const pos = layoutNodes(data, width, height);
+  const ns = 'http://www.w3.org/2000/svg';
+
+  const defs = document.createElementNS(ns, 'defs');
+  const marker = document.createElementNS(ns, 'marker');
+  marker.setAttribute('id', 'arrow');
+  marker.setAttribute('viewBox', '0 0 8 8');
+  marker.setAttribute('refX', '7');
+  marker.setAttribute('refY', '4');
+  marker.setAttribute('markerWidth', '5.5');
+  marker.setAttribute('markerHeight', '5.5');
+  marker.setAttribute('orient', 'auto');
+  const arrowPath = document.createElementNS(ns, 'path');
+  arrowPath.setAttribute('d', 'M 0 0.5 L 7.5 4 L 0 7.5 z');
+  arrowPath.setAttribute('fill', '#3b82f6');
+  marker.append(arrowPath);
+  defs.append(marker);
+  svg.append(defs);
+
+  const viewport = document.createElementNS(ns, 'g');
+  viewport.setAttribute('id', 'graph-viewport');
+  svg.append(viewport);
+
+  // Build adjacency & stats per node for hover physics + rich tooltip info
+  const neighborMap = new Map();
+  const degreeStats = new Map();
+  for (const n of data.nodes) {
+    neighborMap.set(n.id, new Set());
+    degreeStats.set(n.id, { inCount: 0, outCount: 0, links: 0, volume: 0 });
+  }
+  for (const e of data.edges) {
+    neighborMap.get(e.source)?.add(e.target);
+    neighborMap.get(e.target)?.add(e.source);
+    if (degreeStats.has(e.source)) { degreeStats.get(e.source).outCount++; degreeStats.get(e.source).volume += Number(e.amount || 0); }
+    if (degreeStats.has(e.target)) { degreeStats.get(e.target).inCount++; degreeStats.get(e.target).volume += Number(e.amount || 0); }
+  }
+  for (const r of data.relationships) {
+    neighborMap.get(r.source)?.add(r.target);
+    neighborMap.get(r.target)?.add(r.source);
+    if (degreeStats.has(r.source)) degreeStats.get(r.source).links++;
+    if (degreeStats.has(r.target)) degreeStats.get(r.target).links++;
+  }
+
+  const edgeLayer = document.createElementNS(ns, 'g');
+  const edgeElements = [];
+  const drawEdge = (e, kind) => {
+    const a = pos.get(e.source);
+    const b = pos.get(e.target);
+    if (!a || !b) return;
+    const path = document.createElementNS(ns, 'path');
+    path.setAttribute('d', `M ${a.x.toFixed(1)} ${a.y.toFixed(1)} L ${b.x.toFixed(1)} ${b.y.toFixed(1)}`);
+    path.setAttribute('class', kind === 'payment' ? `edge-payment ${e.truth === 'fraud' ? 'fraud' : ''}` : 'edge-identity');
+    if (kind === 'payment') path.setAttribute('marker-end', 'url(#arrow)');
+    edgeLayer.append(path);
+    edgeElements.push({ el: path, source: e.source, target: e.target });
+  };
+  for (const rel of data.relationships) drawEdge(rel, 'relationship');
+  for (const edge of data.edges) drawEdge(edge, 'payment');
+  viewport.append(edgeLayer);
+
+  const nodeLayer = document.createElementNS(ns, 'g');
+  const nodeGroups = new Map();
+
+  for (const n of data.nodes) {
+    const p = pos.get(n.id);
+    if (!p) continue;
+    const g = document.createElementNS(ns, 'g');
+    g.setAttribute('class', `node ${state.selected === n.id ? 'selected' : ''}`);
+    g.setAttribute('transform', `translate(${p.x.toFixed(1)}, ${p.y.toFixed(1)})`);
+    g.dataset.id = n.id;
+
+    const isEntity = n.type === 'acct' || n.type === 'merch';
+    const isMajor = n.id === data.focus || n.type === 'merch' || n.flagged || Number(n.risk || 0) > 0.65;
+
+    if (n.flagged || n.risk > 0.78) {
+      const halo = document.createElementNS(ns, 'circle');
+      halo.setAttribute('r', n.id === data.focus ? '19' : '13');
+      halo.setAttribute('class', 'risk-halo');
+      g.append(halo);
+    }
+
+    let shape;
+    if (n.type === 'merch') {
+      shape = document.createElementNS(ns, 'rect');
+      shape.setAttribute('x', '-7.5');
+      shape.setAttribute('y', '-7.5');
+      shape.setAttribute('width', '15');
+      shape.setAttribute('height', '15');
+      shape.setAttribute('rx', '3');
+    } else {
+      shape = document.createElementNS(ns, 'circle');
+      shape.setAttribute('r', n.id === data.focus ? '11' : isEntity ? '7.5' : '5.8');
+    }
+    shape.setAttribute('fill', colorFor(n));
+    g.append(shape);
+
+    if (n.id === data.focus) {
+      const ring = document.createElementNS(ns, 'circle');
+      ring.setAttribute('r', '15.5');
+      ring.setAttribute('fill', 'none');
+      ring.setAttribute('stroke', '#1d4ed8');
+      ring.setAttribute('stroke-width', '1.6');
+      g.append(ring);
+    }
+
+    const label = document.createElementNS(ns, 'text');
+    label.setAttribute('x', '12');
+    label.setAttribute('y', '4');
+    label.setAttribute('class', `node-label ${isMajor ? '' : 'label-minor'}`);
+    label.textContent = (n.label || n.id).slice(0, 22);
+    g.append(label);
+
+    g.addEventListener('click', ev => {
+      ev.stopPropagation();
+      inspect(n.id);
+    });
+    g.addEventListener('mouseenter', ev => handleNodeHover(n, ev));
+    g.addEventListener('mousemove', ev => positionTooltip(ev));
+    g.addEventListener('mouseleave', handleNodeLeave);
+
+    nodeLayer.append(g);
+    nodeGroups.set(n.id, { g, basePos: p, shape });
+  }
+  viewport.append(nodeLayer);
+
+  function handleNodeHover(n) {
+    const neighbors = neighborMap.get(n.id) || new Set();
+    const center = pos.get(n.id);
+
+    for (const [id, info] of nodeGroups.entries()) {
+      info.g.classList.remove('is-hovered', 'is-neighbor', 'is-dimmed');
+      if (id === n.id) {
+        info.g.classList.add('is-hovered');
+        info.g.setAttribute('transform', `translate(${info.basePos.x.toFixed(1)}, ${(info.basePos.y - 3).toFixed(1)}) scale(1.22)`);
+      } else if (neighbors.has(id)) {
+        info.g.classList.add('is-neighbor');
+        const dx = info.basePos.x - center.x;
+        const dy = info.basePos.y - center.y;
+        const d = Math.hypot(dx, dy) || 1;
+        const nudge = 8;
+        const nx = info.basePos.x + (dx / d) * nudge;
+        const ny = info.basePos.y + (dy / d) * nudge;
+        info.g.setAttribute('transform', `translate(${nx.toFixed(1)}, ${ny.toFixed(1)}) scale(1.08)`);
+      } else {
+        info.g.classList.add('is-dimmed');
+        info.g.setAttribute('transform', `translate(${info.basePos.x.toFixed(1)}, ${info.basePos.y.toFixed(1)})`);
+      }
+    }
+
+    for (const edgeObj of edgeElements) {
+      const connected = edgeObj.source === n.id || edgeObj.target === n.id;
+      edgeObj.el.classList.toggle('is-active', connected);
+      edgeObj.el.classList.toggle('is-dimmed', !connected);
+    }
+
+    const st = degreeStats.get(n.id) || { inCount: 0, outCount: 0, links: 0, volume: 0 };
+    const riskScore = Math.round((n.risk || 0) * 100);
+    const riskBand = riskScore >= 70 ? 'high' : riskScore >= 38 ? 'med' : 'low';
+    const tt = $('#graph-tooltip');
+    tt.innerHTML = `
+      <div class="gt-head">
+        <span class="gt-name">${escapeHtml(n.label || n.id)}</span>
+        <span class="gt-risk ${riskBand}">Risk ${riskScore}%</span>
+      </div>
+      <div class="gt-meta">${escapeHtml(n.id)} · ${escapeHtml(n.bank || n.type.toUpperCase())}${n.flagged ? ' · REGISTRY FLAGGED' : ''}</div>
+      <div>Txns in view: <b>${st.outCount} out</b> / <b>${st.inCount} in</b> · Device/SIM links: <b>${st.links}</b></div>
+      ${n.average ? `<div>Baseline avg payment: <b>${money(n.average)}</b> · Age: <b>${Math.round(n.age || 0)}d</b></div>` : ''}
+      <div class="gt-hint">Click node to inspect or autofill form</div>
+    `;
+    tt.hidden = false;
+  }
+
+  function handleNodeLeave() {
+    for (const [, info] of nodeGroups.entries()) {
+      info.g.classList.remove('is-hovered', 'is-neighbor', 'is-dimmed');
+      info.g.setAttribute('transform', `translate(${info.basePos.x.toFixed(1)}, ${info.basePos.y.toFixed(1)})`);
+    }
+    for (const edgeObj of edgeElements) {
+      edgeObj.el.classList.remove('is-active', 'is-dimmed');
+    }
+    $('#graph-tooltip').hidden = true;
+  }
+
+  function positionTooltip(ev) {
+    const tt = $('#graph-tooltip');
+    if (tt.hidden) return;
+    const rect = wrap.getBoundingClientRect();
+    let x = ev.clientX - rect.left + 16;
+    let y = ev.clientY - rect.top + 14;
+    if (x + 260 > rect.width) x = ev.clientX - rect.left - 260;
+    if (y + 130 > rect.height) y = ev.clientY - rect.top - 120;
+    tt.style.left = `${Math.max(8, x)}px`;
+    tt.style.top = `${Math.max(8, y)}px`;
+  }
+
+  applyViewportTransform();
+  $('#graph-stats').textContent = `${num(data.counts.nodes)} nodes · ${num(data.counts.payments)} payments · ${num(data.counts.relationships)} identity links`;
+  $('#graph-empty').hidden = true;
+  $('#focus-caption').textContent = `Focused neighborhood: ${data.center} (${data.focus})`;
+}
+
+async function loadGraph(focus = state.focus, depth = $('#graph-depth').value) {
+  try {
+    const data = await api(`/api/graph?focus=${encodeURIComponent(focus || '')}&hops=${depth}`);
+    renderGraph(data);
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function inspect(id) {
+  state.selected = id;
+  try {
+    const n = await api(`/api/entities/${encodeURIComponent(id)}`);
+    $('#focus-caption').textContent = `${n.label} · ${n.bank || n.type} · ${n.id}`;
+    $('#entity-strip').innerHTML = `
+      <div class="entity-detail">
+        <strong>${escapeHtml(n.label)}</strong>
+        <span class="entity-id">${escapeHtml(n.id)}</span>
+        <span class="entity-risk">Risk ${riskPct(n.risk)}${n.flagged ? ' · REGISTRY FLAGGED' : ''}</span>
+      </div>
+      <div class="entity-actions">
+        <button data-use="from">Use as sender</button>
+        ${n.type === 'merch' ? '<button data-use="to">Use as merchant payee</button>' : '<button data-use="to">Use as payee</button>'}
+        <button data-refocus="${escapeHtml(n.id)}">Center graph</button>
+      </div>`;
+    $('#entity-strip').querySelector('[data-use="from"]')?.addEventListener('click', () => {
+      $('#sender').value = n.id;
+      toast(`${n.label} set as sender`);
+    });
+    $('#entity-strip').querySelector('[data-use="to"]')?.addEventListener('click', () => {
+      $('#receiver').value = n.id;
+      toast(`${n.label} set as payee`);
+    });
+    $('#entity-strip').querySelector('[data-refocus]')?.addEventListener('click', () => loadGraph(n.id));
+    if (n.type === 'acct') {
+      setOptions([{ id: n.id, label: n.label, bank: n.bank, vpa: n.vpa, type: n.type }, ...state.searchResults]);
+      $('#sender').value = $('#sender').value || n.id;
+    }
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+/* ==================== REASON CODE & VERDICT EXPLAINER ==================== */
+
+function renderSpotlight(d) {
+  const box = $('#verdict-spotlight');
+  if (!box || !d) return;
+  const vCls = verdictClass(d.verdict);
+  const topCodes = (d.reasonCodes || []).slice(0, 3)
+    .map(c => `<button type="button" class="code-pill" data-explain-id="${escapeHtml(d.id)}">${escapeHtml(c.code)} <b>${c.logitDelta >= 0 ? '+' : ''}${Number(c.logitDelta).toFixed(2)}</b></button>`)
+    .join('');
+
+  box.className = `verdict-spotlight ${vCls}`;
+  box.innerHTML = `
+    <div class="spotlight-main">
+      <span class="spotlight-badge ${vCls}">${escapeHtml(d.verdict)} · ${riskPct(d.score)}</span>
+      <div class="spotlight-copy">
+        <strong>${escapeHtml(d.fromLabel || d.from)} → ${escapeHtml(d.toLabel || d.to)} (${money(d.amount)}) · ${escapeHtml(verdictVerb(d.verdict))}</strong>
+        <span>${escapeHtml(d.reason || 'Evaluated cleanly')} ${d.latencyMs ? `· ${d.latencyMs}ms` : ''} ${d.ledger?.verified ? '· DRUNIX peer verified' : '· Local DRUNIX preview mode'}</span>
+      </div>
+    </div>
+    <div class="spotlight-actions">
+      ${topCodes}
+      <button type="button" class="explain-trigger" data-explain-id="${escapeHtml(d.id)}">Explain why ${escapeHtml(d.verdict)} →</button>
+    </div>
+  `;
+  box.hidden = false;
+}
+
+function openExplanationModal(txId) {
+  const d = state.decisionsById.get(txId) || state.lastDecision;
+  if (!d) {
+    toast('Decision details not loaded yet.');
+    return;
+  }
+  const modal = $('#explain-modal');
+  const body = $('#explain-body');
+  const vCls = verdictClass(d.verdict);
+
+  const policyRuleText = d.verdict === 'BLOCK'
+    ? 'Blocked pre-settlement because either a shared FraudRegistry entry matched (R13) or the highest agent risk crossed the 85% veto threshold (`max > 0.85`).'
+    : d.verdict === 'HOLD'
+      ? 'Held before settlement because blended risk (`0.6 × max + 0.4 × mean`) exceeded 60% without triggering an immediate 85% auto-block veto.'
+      : 'Approved at Tier 1 Fast Gate because no registry match occurred and both peak and blended scores stayed within safe pre-settlement thresholds (`<= 60%`).';
+
+  const scores = d.agentScores || {
+    tvp: d.agents?.tvp?.score ?? 0,
+    behavior: d.agents?.behavior?.score ?? 0,
+    graph: d.agents?.graph?.score ?? 0,
+  };
+  const barColor = v => v > 0.85 ? 'high' : v > 0.55 ? 'med' : 'low';
+
+  const codes = d.reasonCodes || [];
+  const codesHtml = codes.length
+    ? codes.map(c => `
+        <div class="rc-item">
+          <div>
+            <strong>${escapeHtml(c.code)} ${c.title ? `· ${escapeHtml(c.title)}` : ''}</strong>
+            <span>${escapeHtml(c.detail || 'Active additive risk factor')} (${escapeHtml(c.agent || 'policy')}${c.category ? ` / ${escapeHtml(c.category)}` : ''})</span>
+          </div>
+          <span class="rc-delta ${Number(c.logitDelta) <= 0 ? 'safe' : ''}">${Number(c.logitDelta) >= 0 ? '+' : ''}${Number(c.logitDelta).toFixed(2)} logit</span>
+        </div>`).join('')
+    : `<div class="rc-item">
+        <div>
+          <strong>NO ELEVATED RISK SIGNALS TRIGGERED</strong>
+          <span>Amount fits sender history, device &amp; SIM match known profile, and 4-hop DFS graph found no mule ring, fan-in, or pass-through relay.</span>
+        </div>
+        <span class="rc-delta safe">Baseline safe</span>
+      </div>`;
+
+  const briefHtml = d.brief ? `
+    <div class="exp-box">
+      <h4>Grounded Analyst Brief (${escapeHtml(d.brief.source || 'TrustMesh')})</h4>
+      ${(d.brief.primaryDrivers || []).map(x => `<div>• ${escapeHtml(x)}</div>`).join('')}
+      ${d.brief.mitigatingFactors?.length ? `<div style="margin-top:6px"><b>Mitigating factors:</b> ${escapeHtml(d.brief.mitigatingFactors.join(' · '))}</div>` : ''}
+      ${d.brief.layaNote ? `<div style="margin-top:6px"><b>Laya NLP:</b> ${escapeHtml(d.brief.layaNote)}</div>` : ''}
+      ${d.brief.challengerNote ? `<div style="margin-top:6px"><b>MLflow EBM Shadow:</b> ${escapeHtml(d.brief.challengerNote)}</div>` : ''}
+      ${d.brief.narrative ? `<div style="margin-top:6px"><b>Advisory Summary:</b> ${escapeHtml(d.brief.narrative)}</div>` : ''}
+      <div style="margin-top:8px"><b>Recommended action:</b> ${escapeHtml(d.brief.recommendation || '')}</div>
+    </div>` : '';
+
+  body.innerHTML = `
+    <div class="exp-verdict ${vCls}">
+      <h3>${escapeHtml(d.fromLabel || d.from)} → ${escapeHtml(d.toLabel || d.to)} · ${money(d.amount)} · <b>${escapeHtml(d.verdict)} (${riskPct(d.score)})</b></h3>
+      <p><b>Decision rule:</b> ${escapeHtml(d.reason || '')} — ${escapeHtml(policyRuleText)}</p>
+      ${d.remark ? `<p style="margin-top:6px"><b>UPI Remark scanned:</b> "${escapeHtml(d.remark)}"</p>` : ''}
+    </div>
+
+    <div class="exp-grid">
+      <div class="exp-box">
+        <h4>Parallel Risk Agents &amp; ML Benchmark</h4>
+        ${[
+          ['Transaction Pattern (TVP)', scores.tvp],
+          ['Behavioral / Biometric + Laya NLP', scores.behavior],
+          ['DFS Graph Network (4-hop)', scores.graph],
+          ...(d.challenger ? [[`Shadow EBM (${d.challenger.verdict})`, d.challenger.score]] : []),
+        ].map(([label, val]) => `
+          <div class="agent-meter">
+            <div class="agent-meter-head"><span>${escapeHtml(label)}</span><span>${riskPct(val)}</span></div>
+            <div class="agent-track"><div class="agent-fill ${barColor(val)}" style="width:${Math.max(4, Math.round((val || 0) * 100))}%"></div></div>
+          </div>
+        `).join('')}
+        <div class="mono" style="margin-top:8px">Resolution tier: <b>${escapeHtml(d.resolutionTier || 'TIER_1_FAST_GATE')}</b> · Policy: <b>${escapeHtml(d.policyVersion || 'v2')}</b></div>
+      </div>
+
+      <div class="exp-box">
+        <h4>DPDP Privacy, DRUNIX &amp; Audit Proof</h4>
+        <div class="mono" style="margin-bottom:6px">Sender Hash: ${escapeHtml((d.senderHash || 'sha256:hashed-offchain').slice(0, 28))}…</div>
+        <div class="mono" style="margin-bottom:6px">Payee Hash: ${escapeHtml((d.receiverHash || 'sha256:hashed-offchain').slice(0, 28))}…</div>
+        <div class="mono" style="margin-bottom:8px">Snapshot Hash: ${escapeHtml((d.snapshotHash || '—').slice(0, 28))}…</div>
+        <div style="font-size:12.5px;color:#334155;margin-bottom:10px">
+          ${d.ledger?.verified
+            ? `<b>Verified on DRUNIX Fabric (${escapeHtml(d.ledger.channel)}/${escapeHtml(d.ledger.chaincode)})</b> via TransactionGate:Evaluate + AuditTrail:Read.`
+            : '<b>DRUNIX Mode Off (Local Preview):</b> Exact attestation &amp; SHA-256 snapshot generated cleanly; switch <code>TRUSTMESH_DRUNIX_MODE=required</code> on a Fabric peer host to commit across Org1 &amp; Org2.'}
+        </div>
+        <button type="button" class="small-button explain-btn" data-replay-from-modal="${escapeHtml(d.id)}">Run Deterministic Audit Replay 1:1</button>
+      </div>
+    </div>
+
+    <div class="exp-box">
+      <h4>Additive Reason Codes Waterfall (${codes.length} ${codes.length === 1 ? 'signal' : 'signals'} fired)</h4>
+      <div class="rc-list">${codesHtml}</div>
+    </div>
+
+    ${briefHtml}
+  `;
+
+  body.querySelector('[data-replay-from-modal]')?.addEventListener('click', async () => {
+    modal.hidden = true;
+    state.tab = 'audit';
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'audit'));
+    await replayAudit(d.id);
+  });
+
+  modal.hidden = false;
+}
+
+/* ==================== TABLES & TABS ==================== */
+
+function tierLabel(tier) {
+  if (tier === 'TIER_2_LAYA_NLP') return '<span class="tier-badge laya">T2 · LAYA NLP</span>';
+  if (tier === 'TIER_3_ANALYST_HOLD') return '<span class="tier-badge hold">T3 · ANALYST</span>';
+  if (tier === 'TIER_1_REGISTRY_VETO') return '<span class="tier-badge">T1 · REGISTRY</span>';
+  return '<span class="tier-badge">T1 · FAST GATE</span>';
+}
+
+function renderReasonCodes(codes, txId) {
+  if (!codes || !codes.length) {
+    return `<button type="button" class="code-pill" data-explain-id="${escapeHtml(txId)}">Baseline safe · Why? →</button>`;
+  }
+  const pills = codes.slice(0, 2).map(c =>
+    `<button type="button" class="code-pill" data-explain-id="${escapeHtml(txId)}" title="${escapeHtml(c.detail || c.title)}">${escapeHtml(c.code)} <b>${c.logitDelta >= 0 ? '+' : ''}${Number(c.logitDelta).toFixed(2)}</b></button>`
+  ).join('');
+  const extra = codes.length > 2 ? `<button type="button" class="code-pill" data-explain-id="${escapeHtml(txId)}">+${codes.length - 2} more</button>` : '';
+  return pills + extra;
+}
+
+function renderBriefHtml(b) {
+  if (!b) return '';
+  const drivers = (b.primaryDrivers || []).map(d => `<div>• ${escapeHtml(d)}</div>`).join('');
+  const mit = (b.mitigatingFactors || []).length ? `<div><strong>Mitigating:</strong> ${escapeHtml(b.mitigatingFactors.join(' · '))}</div>` : '';
+  const laya = b.layaNote ? `<div><strong>Laya NLP:</strong> ${escapeHtml(b.layaNote)}</div>` : '';
+  const chal = b.challengerNote ? `<div><strong>Shadow ML:</strong> ${escapeHtml(b.challengerNote)}</div>` : '';
+  const llm = b.narrative ? `<div><strong>Advisory Summary:</strong> ${escapeHtml(b.narrative)}</div>` : '';
+  return `<div class="brief-box"><strong>Analyst Brief (${escapeHtml(b.source)})</strong>${drivers}${mit}${laya}${chal}${llm}<div><strong>Action:</strong> ${escapeHtml(b.recommendation)}</div></div>`;
+}
+
+function renderShapeBars(scores) {
+  if (!scores || !scores.length) return '';
+  const maxAbs = Math.max(0.5, ...scores.map(v => Math.abs(v)));
+  return `<div class="shape-bars">${scores.map(v => {
+    const h = Math.max(4, Math.round((Math.abs(v) / maxAbs) * 26));
+    return `<div class="shape-bar ${v >= 0 ? 'pos' : 'neg'}" style="height:${h}px" title="Logit ${v.toFixed(3)}"></div>`;
+  }).join('')}</div>`;
+}
+
+function table(headers, rows) {
+  return `<table class="data-table"><thead><tr>${headers.map(h => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead><tbody>${rows.length ? rows.join('') : `<tr><td class="empty-row" colspan="${headers.length}">No records in this view yet — screen a payment below to populate it live.</td></tr>`}</tbody></table>`;
+}
+
+function decisionRow(d) {
+  state.decisionsById.set(d.id, d);
+  const date = new Date(d.at);
+  const chal = d.challenger ? `<span class="pill ${verdictClass(d.challenger.verdict)}">${escapeHtml(d.challenger.verdict)} ${riskPct(d.challenger.score)}</span>` : '—';
+  return `<tr>
+    <td class="mono">${date.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</td>
+    <td><button class="entity-link" data-entity="${escapeHtml(d.from)}">${escapeHtml(d.fromLabel || short(d.from))}</button></td>
+    <td><button class="entity-link" data-entity="${escapeHtml(d.to)}">${escapeHtml(d.toLabel || short(d.to))}</button></td>
+    <td class="mono">${money(d.amount)}</td>
+    <td><span class="pill ${verdictClass(d.verdict)}">${escapeHtml(d.verdict)}</span></td>
+    <td class="mono">${riskPct(d.score)}</td>
+    <td>${tierLabel(d.resolutionTier)}</td>
+    <td>${renderReasonCodes(d.reasonCodes, d.id)}</td>
+    <td>${chal}</td>
+    <td><button type="button" class="small-button explain-btn" data-explain-id="${escapeHtml(d.id)}">Explain →</button></td>
+  </tr>`;
+}
+
+async function loadTable() {
+  const el = $('#table-container');
+  try {
+    if (state.tab === 'decisions') {
+      const d = await api('/api/transactions?limit=30');
+      $('#decision-tab-count').textContent = d.decisions.length;
+      if (d.decisions.length && !state.lastDecision) {
+        state.lastDecision = d.decisions[0];
+        renderSpotlight(state.lastDecision);
+      }
+      el.innerHTML = table(['TIME', 'SENDER', 'PAYEE', 'AMOUNT', 'DECISION', 'RISK', 'TIER', 'REASON CODES (CLICK FOR WHY)', 'EBM SHADOW', 'DETAILS'], d.decisions.map(decisionRow));
+    } else if (state.tab === 'reviews') {
+      const d = await api('/api/reviews');
+      $('#review-tab-count').textContent = d.reviews.length;
+      d.reviews.forEach(r => state.decisionsById.set(r.id, r));
+      el.innerHTML = table(['TIME', 'SENDER', 'PAYEE', 'AMOUNT', 'RISK', 'EVIDENCE & ANALYST BRIEF', 'ACTION'], d.reviews.map(row => `<tr>
+        <td class="mono">${new Date(row.at).toLocaleTimeString('en-IN')}</td>
+        <td>${escapeHtml(row.fromLabel)}</td>
+        <td>${escapeHtml(row.toLabel)}</td>
+        <td class="mono">${money(row.amount)}</td>
+        <td class="mono">${riskPct(row.score)}</td>
+        <td>${renderReasonCodes(row.reasonCodes, row.id)}${renderBriefHtml(row.brief)}${row.umiIntent ? '<br><span class="mono">UMI settlement paused pending review</span>' : ''}</td>
+        <td><div class="review-actions">
+          <button class="small-button allow" data-review="${escapeHtml(row.id)}" data-action="approve">${row.umiIntent ? 'Approve + stage UMI' : 'Approve'}</button>
+          <button class="small-button" data-review="${escapeHtml(row.id)}" data-action="reject">Reject</button>
+          <button class="small-button explain-btn" data-explain-id="${escapeHtml(row.id)}">Why?</button>
+        </div></td>
+      </tr>`));
+    } else if (state.tab === 'governance') {
+      const g = await api('/api/governance/overview');
+      const m = g.challenger?.metrics || {};
+      const drift = g.drift || {};
+      const layaStatus = g.laya?.reachable ? `<span class="pill approve">LAYA ONLINE (${escapeHtml(g.laya.defaultLane || 'multilingual')})</span>` : `<span class="pill hold">LAYA STANDBY (start laya:serve)</span>`;
+      const shapeHtml = (g.challenger?.topShapeCurves || []).slice(0, 4).map(s => `<div style="margin-top:8px"><div class="mono" style="display:flex;justify-content:space-between"><span>${escapeHtml(s.feature)}</span><span>imp ${Number(s.importance).toFixed(3)}</span></div>${renderShapeBars(s.scores)}</div>`).join('');
+      const ixHtml = (g.challenger?.interactions || []).map(ix => `<span class="code-pill">${escapeHtml(ix.name)}</span>`).join('');
+      const simHtml = state.lastSim ? `<div class="brief-box" style="max-width:100%;margin-top:10px"><strong>Simulation: ${escapeHtml(state.lastSim.scenario)} (${state.lastSim.simulatedCount} txns)</strong> · Champion approve rate: ${state.lastSim.comparison?.championApproveRate ?? 0}% vs EBM Challenger: ${state.lastSim.comparison?.challengerApproveRate ?? 0}% · Max PSI: <b>${state.lastSim.drift?.maxPsi}</b> (${escapeHtml(state.lastSim.drift?.overallStatus)})${state.lastSim.ledgerEvent ? ` · DRUNIX ModelGovernance: ${state.lastSim.ledgerEvent.verified ? 'Verified on-chain' : 'Local preview'}` : ''}</div>` : '';
+      el.innerHTML = `<div class="gov-grid">
+        <div class="gov-card">
+          <h3>Champion Policy vs. MLflow EBM Challenger</h3>
+          <p>Champion (<b>${escapeHtml(g.champion?.policyVersion)}</b>) mirrors DRUNIX's deterministic on-chain verification. Shadow Challenger (<b>${escapeHtml(g.challenger?.modelVersion || 'unavailable')}</b>) is an <b>Explainable Boosting Machine</b> tracked in MLflow giving native shape curves without SHAP.</p>
+          <div class="mono">PR-AUC: <b>${m.prAuc ?? '—'}</b> · ROC-AUC: <b>${m.rocAuc ?? '—'}</b> · F1: <b>${m.f1At50 ?? '—'}</b> · Brier: <b>${m.brierScore ?? '—'}</b></div>
+          <div class="mono" style="margin-top:5px">MLflow: <b>${escapeHtml(g.challenger?.mlflow?.modelUri || 'local artifact')}</b> (run ${escapeHtml((g.challenger?.mlflow?.runId || '').slice(0, 8))})</div>
+          <div style="margin-top:9px">${layaStatus}</div>
+          <div style="margin-top:9px"><div class="mono"><b>Learned Pairwise Interactions:</b></div>${ixHtml || '<span class="mono">None</span>'}</div>
+          ${shapeHtml}
+          <div class="gov-actions"><button id="gov-register-model" class="primary">Register EBM on DRUNIX</button></div>
+        </div>
+        <div class="gov-card">
+          <h3>Live PSI Drift Monitor &amp; Stress Lab</h3>
+          <p>Tracks Population Stability Index across live decisions (&lt;0.10 Stable · 0.10–0.25 Shift · ≥0.25 <b>DRIFT_ALERT</b> triggers <code>ModelGovernance:RecordDriftEvent</code>).</p>
+          <div class="mono">Window: <b>${drift.windowSize || 0}</b> txns · Max PSI: <b>${drift.maxPsi || 0}</b> · <span class="pill ${drift.overallStatus === 'DRIFT_ALERT' ? 'block' : drift.overallStatus === 'MODERATE_SHIFT' ? 'hold' : 'approve'}">${escapeHtml(drift.overallStatus || 'STABLE')}</span> · Agreement: <b>${drift.agreementRate ?? 100}%</b></div>
+          <div class="gov-actions">
+            <button data-drift-sim="festival_spike">Simulate Festival Spike (Covariate)</button>
+            <button data-drift-sim="slow_mule_split">Simulate Slow-Mule Split (Adversarial)</button>
+            <button data-drift-sim="reset">Reset Window</button>
+          </div>
+          ${simHtml}
+          <div style="margin-top:10px">${table(['FEATURE', 'PSI', 'STATUS'], (drift.features || []).map(f => `<tr><td>${escapeHtml(f.label)}</td><td class="mono">${f.psi}</td><td><span class="pill ${f.status === 'DRIFT_ALERT' ? 'block' : f.status === 'MODERATE_SHIFT' ? 'hold' : 'approve'}">${escapeHtml(f.status)}</span></td></tr>`))}</div>
+        </div>
+      </div>`;
+    } else if (state.tab === 'umi') {
+      const d = await api('/api/umi/pending');
+      el.innerHTML = `<p style="padding:12px 16px 0;margin:0;color:#475569;font-size:13px">${d.enabled ? '<b>UMI Pre-Settlement Gate Active:</b> Only APPROVED transactions can be submitted to live Nfinite UMI ReqSettle.' : 'UMI gate is disabled. Set TRUSTMESH_UMI_MODE=required and restart the server.'}</p>`
+        + table(['TRUSTMESH DECISION', 'UMI SETTLEMENT', 'ASSET', 'STATUS', 'ACTION'], d.settlements.map(row => `<tr>
+          <td class="mono">${escapeHtml(row.transactionId)}</td>
+          <td class="mono">${escapeHtml(row.settlementId)}</td>
+          <td>${escapeHtml(row.assetType)}</td>
+          <td>${escapeHtml(row.status)}${row.lastError ? `<br><span class="mono">${escapeHtml(row.lastError)}</span>` : ''}</td>
+          <td>${['READY', 'ERROR'].includes(row.status) ? `<button class="small-button allow" data-umi-submit="${escapeHtml(row.transactionId)}">Submit ReqSettle</button>` : row.status === 'SUBMITTING' ? 'Sending…' : row.status === 'SUBMITTED' ? `HTTP ${escapeHtml(row.submission?.httpStatus || 'accepted')}` : '—'}</td>
+        </tr>`));
+    } else if (state.tab === 'registry') {
+      const d = await api('/api/registry');
+      el.innerHTML = table(['ENTITY', 'BANK', 'REASON', 'SOURCE', 'FIRST FLAGGED'], d.records.map(r => `<tr>
+        <td><button class="entity-link" data-entity="${escapeHtml(r.id)}">${escapeHtml(r.label)} <span class="mono">${escapeHtml(r.id)}</span></button></td>
+        <td>${escapeHtml(r.bank || '—')}</td>
+        <td>${escapeHtml(r.reason)}</td>
+        <td>${escapeHtml(r.source)}</td>
+        <td class="mono">${new Date(r.at).toLocaleString('en-IN')}</td>
+      </tr>`));
+    } else if (state.tab === 'ledger') {
+      const [d, txData] = await Promise.all([api('/api/ledger'), api('/api/transactions?limit=15')]);
+      txData.decisions.forEach(item => state.decisionsById.set(item.id, item));
+      const overviewHtml = `
+        <div class="drunix-overview">
+          <div class="drunix-banner">
+            <div>
+              <strong style="font-size:14px;color:#0f172a">How NPCI DRUNIX Powers TrustMesh (4 Go Smart Contracts in <code>chaincode/trustmesh/</code>)</strong>
+              <div style="font-size:12.5px;color:#475569;margin-top:2px">
+                ${d.enabled
+                  ? 'Connected to live DRUNIX Fabric peers (Org1MSP + Org2MSP) with mandatory readback verification.'
+                  : 'Running in <b>Windows Local Preview Mode</b> (<code>TRUSTMESH_DRUNIX_MODE=off</code>) — displaying exact privacy-preserving DRUNIX contract payloads generated for each screening. Live Fabric commits require Docker/Linux DRUNIX peers.'}
+              </div>
+            </div>
+            <span class="pill ${d.enabled ? 'approve' : 'hold'}">${d.enabled ? 'DRUNIX PEER VERIFIED' : 'ATTESTATION PREVIEW MODE'}</span>
+          </div>
+          <div class="drunix-contracts">
+            <div class="contract-card"><strong>1. TransactionGate.go</strong><span>Independently re-verifies 0.85/0.60 policy math across banks before settlement &amp; resolves HOLD queues.</span></div>
+            <div class="contract-card"><strong>2. FraudRegistry.go</strong><span>Consortium-wide hashed blocklist — any bank blocking a mule automatically protects every other bank.</span></div>
+            <div class="contract-card"><strong>3. AuditTrail.go</strong><span>Immutable decision &amp; <code>:review</code> audit entries stamped with MSP org identity and snapshotHash.</span></div>
+            <div class="contract-card"><strong>4. ModelGovernance.go</strong><span>Anchors MLflow EBM manifests, PSI DRIFT_ALERT events, and challenger promotions on-chain.</span></div>
+          </div>
+        </div>
+      `;
+      if (d.enabled && d.records.length) {
+        el.innerHTML = overviewHtml + table(['VERIFIED AT', 'CONTRACT ACTION', 'APP TRANSACTION', 'TRANSFER', 'AMOUNT', 'VERDICT', 'CHANNEL / PROOF'], d.records.map(r => `<tr>
+          <td class="mono">${new Date(r.verifiedAt || r.at).toLocaleString('en-IN')}</td>
+          <td class="mono">${escapeHtml(r.action || 'TransactionGate:Evaluate')}</td>
+          <td class="mono">${escapeHtml(r.transactionId)}</td>
+          <td class="mono">${escapeHtml(short(r.from))} → ${escapeHtml(short(r.to))}</td>
+          <td class="mono">${money(r.amount)}</td>
+          <td><span class="pill ${verdictClass(r.verdict)}">${escapeHtml(r.verdict)}</span></td>
+          <td>${escapeHtml(r.channel || '')} / ${escapeHtml(r.chaincode || '')} · ${escapeHtml(r.auditId || 'AuditTrail verified')}</td>
+        </tr>`));
+      } else {
+        el.innerHTML = overviewHtml + table(['TIME', 'DRUNIX CONTRACTS INVOKED', 'HASHED SENDER → PAYEE', 'VERDICT', 'SNAPSHOT HASH', 'PAYLOAD'], txData.decisions.map(item => `<tr>
+          <td class="mono">${new Date(item.at).toLocaleTimeString('en-IN')}</td>
+          <td class="mono">${item.verdict === 'BLOCK' ? 'Evaluate → FraudRegistry:Register' : item.verdict === 'HOLD' ? 'Evaluate → Hold Queue' : 'Evaluate → AuditTrail:Read'}</td>
+          <td class="mono">${escapeHtml(short(item.senderHash || item.from))} → ${escapeHtml(short(item.receiverHash || item.to))}</td>
+          <td><span class="pill ${verdictClass(item.verdict)}">${escapeHtml(item.verdict)}</span></td>
+          <td class="mono">${escapeHtml((item.snapshotHash || '—').slice(0, 18))}…</td>
+          <td><button type="button" class="small-button explain-btn" data-explain-id="${escapeHtml(item.id)}">Inspect Payload →</button></td>
+        </tr>`));
+      }
+    } else {
+      const d = await api('/api/audit');
+      const replayHtml = state.lastReplay ? `<div class="replay-banner ${state.lastReplay.ok ? '' : 'fail'}"><div><b>Deterministic Audit Replay (${escapeHtml(state.lastReplay.transactionId)})</b> · Policy <code>${escapeHtml(state.lastReplay.policyVersion || 'legacy')}</code> · Chain Hash: ${state.lastReplay.chainHashValid ? '✓' : '✗'} · Snapshot Hash: ${state.lastReplay.snapshotValid ? '✓' : '✗'} · Verdict Match: ${state.lastReplay.matchesRecorded ? '✓' : '✗'} (${escapeHtml(state.lastReplay.replayedVerdict)})</div><button class="small-button" id="close-replay">Dismiss</button></div>` : '';
+      el.innerHTML = replayHtml + table(['SEQ', 'TIME', 'TRANSACTION', 'POLICY', 'REASON CODES', 'DECISION', 'SNAPSHOT HASH', 'REPLAY'], d.records.map(r => `<tr>
+        <td class="mono">${r.sequence}</td>
+        <td class="mono">${new Date(r.at).toLocaleTimeString('en-IN')}</td>
+        <td class="mono">${escapeHtml(short(r.transactionId))}</td>
+        <td class="mono">${escapeHtml(r.policyVersion || 'v1')}</td>
+        <td>${(r.reasonCodes || []).slice(0, 2).map(c => `<span class="code-pill">${escapeHtml(c)}</span>`).join('') || '<span class="mono">Baseline</span>'}</td>
+        <td><span class="pill ${verdictClass(r.verdict)}">${escapeHtml(r.verdict)}</span></td>
+        <td class="mono">${escapeHtml((r.snapshotHash || r.hash || '').slice(0, 16))}…</td>
+        <td><button class="small-button" data-replay="${escapeHtml(r.transactionId)}">Replay &amp; Verify</button></td>
+      </tr>`));
+    }
+
+    el.querySelectorAll('[data-entity]').forEach(b => b.addEventListener('click', () => {
+      const id = b.dataset.entity;
+      loadGraph(id);
+      inspect(id);
+      $('#knowledge-graph')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }));
+    el.querySelectorAll('[data-explain-id]').forEach(b => b.addEventListener('click', () => openExplanationModal(b.dataset.explainId)));
+    el.querySelectorAll('[data-review]').forEach(b => b.addEventListener('click', () => review(b.dataset.review, b.dataset.action)));
+    el.querySelectorAll('[data-umi-submit]').forEach(b => b.addEventListener('click', () => submitUmi(b.dataset.umiSubmit, b)));
+    el.querySelectorAll('[data-replay]').forEach(b => b.addEventListener('click', () => replayAudit(b.dataset.replay)));
+    el.querySelectorAll('[data-drift-sim]').forEach(b => b.addEventListener('click', () => simulateDrift(b.dataset.driftSim, b)));
+    $('#gov-register-model')?.addEventListener('click', registerModelOnDrunix);
+    $('#close-replay')?.addEventListener('click', () => { state.lastReplay = null; loadTable(); });
+  } catch (e) {
+    el.textContent = e.message;
+  }
+}
+
+async function refresh() {
+  try {
+    renderOverview(await api('/api/overview'));
+    await loadTable();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function review(id, action) {
+  try {
+    const result = await api(action === 'approve' ? `/api/reviews/${encodeURIComponent(id)}` : '/api/reviews/reject', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ id }),
+    });
+    toast(result.umi?.status === 'READY' ? 'Review approved. UMI settlement staged for submission.' : `Review ${result.verdict}: ${result.ledger?.verified ? 'DRUNIX ledger verified' : 'local preview'}`);
+    await refresh();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function submitUmi(transactionId, button) {
+  button.disabled = true;
+  button.textContent = 'Submitting…';
+  try {
+    const result = await api('/api/umi/submit', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ transactionId }),
+    });
+    toast(`UMI ReqSettle submitted for ${result.settlementId}`);
+    await loadTable();
+  } catch (e) {
+    toast(e.message);
+    await loadTable();
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function replayAudit(transactionId) {
+  try {
+    state.lastReplay = await api(`/api/audit/${encodeURIComponent(transactionId)}/replay`);
+    toast(state.lastReplay.ok ? `Replay verified 1:1 for ${short(transactionId)}` : `Replay mismatch for ${short(transactionId)}`);
+    await loadTable();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function simulateDrift(scenario, button) {
+  button.disabled = true;
+  try {
+    const res = await api('/api/governance/drift-simulate', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ scenario }),
+    });
+    state.lastSim = scenario === 'reset' ? null : res;
+    toast(scenario === 'reset' ? 'Drift window reset.' : `Simulated ${scenario}: max PSI ${res.drift?.maxPsi} (${res.drift?.overallStatus})`);
+    await refresh();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    button.disabled = false;
+  }
+}
+
+async function registerModelOnDrunix() {
+  try {
+    const res = await api('/api/governance/register-model', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+    });
+    toast(res.ledger?.verified ? `EBM ${res.manifest.modelId} registered on DRUNIX` : `EBM ${res.manifest.modelId} logged locally (DRUNIX off)`);
+    await refresh();
+  } catch (e) {
+    toast(e.message);
+  }
+}
+
+async function checkUmi() {
+  const status = $('#umi-connection-status');
+  const button = $('#umi-preflight-button');
+  try {
+    const [config, health] = await Promise.all([api('/api/umi/status'), api('/api/umi/health')]);
+    state.umiEnabled = !!(config.enabled && config.mappedParties >= 2);
+    state.umiReachable = !!health.reachable;
+    if (!config.enabled) {
+      status.textContent = `UMI gate disabled; ${config.mappedParties} risk-party mappings configured`;
+      status.classList.add('umi-status-off');
+    } else if (config.mappedParties < 2) {
+      status.textContent = 'Configure at least two UMI wallet mappings in UMI_RISK_PARTY_MAP.';
+      status.classList.add('umi-status-off');
+    } else if (health.reachable) {
+      status.textContent = 'UMI sandbox reachable · risk gate enabled';
+      status.classList.add('umi-status-ready');
+    } else {
+      status.textContent = 'UMI endpoint unreachable from this server. Screening works; ReqSettle needs outbound access.';
+      status.classList.add('umi-status-off');
+    }
+    button.disabled = !state.umiEnabled;
+  } catch (e) {
+    state.umiEnabled = false;
+    state.umiReachable = false;
+    status.textContent = e.message;
+    button.disabled = true;
+  }
+}
+
+async function preflightUmi() {
+  const button = $('#umi-preflight-button');
+  button.disabled = true;
+  button.firstElementChild.textContent = 'Screening UMI payment…';
+  try {
+    const request = JSON.parse($('#umi-request').value);
+    const result = await api('/api/umi/preflight', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        settlementId: $('#umi-settlement-id').value,
+        assetType: $('#umi-asset-type').value,
+        useCaseId: $('#umi-use-case').value,
+        request,
+        newDevice: $('#new-device').checked,
+        newSim: $('#new-sim').checked,
+        impossibleTravel: $('#impossible-travel').checked,
+        scriptedInput: $('#scripted-input').checked,
+      }),
+    });
+    state.decisionsById.set(result.id, result);
+    state.lastDecision = result;
+    renderSpotlight(result);
+    toast(result.umi?.message || `${result.verdict}: ${result.reason}`);
+    state.tab = result.verdict === 'HOLD' ? 'reviews' : 'umi';
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === state.tab));
+    await loadGraph(result.from, 2);
+    await refresh();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    button.disabled = !state.umiEnabled;
+    button.firstElementChild.textContent = 'Run risk gate';
+  }
+}
+
+async function resolveEntity(value) {
+  const q = value.trim();
+  if (!q) return null;
+  const d = await api(`/api/search?q=${encodeURIComponent(q)}`);
+  state.searchResults = d.results;
+  setOptions(d.results);
+  return d.results.find(n => n.id.toLowerCase() === q.toLowerCase() || n.vpa?.toLowerCase() === q.toLowerCase() || n.label.toLowerCase() === q.toLowerCase()) || null;
+}
+
+$('#screen-form').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  const button = $('#screen-button');
+  button.disabled = true;
+  button.firstElementChild.textContent = 'Screening…';
+  try {
+    let from = $('#sender').value;
+    let to = $('#receiver').value;
+    const [fromMatch, toMatch] = await Promise.all([resolveEntity(from), resolveEntity(to)]);
+    if (fromMatch) from = fromMatch.id;
+    if (toMatch) to = toMatch.id;
+    const result = await api('/api/transactions/analyze', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({
+        from,
+        to,
+        amount: $('#amount').value,
+        remark: $('#remark')?.value || '',
+        newDevice: $('#new-device').checked,
+        newSim: $('#new-sim').checked,
+        impossibleTravel: $('#impossible-travel').checked,
+        scriptedInput: $('#scripted-input').checked,
+      }),
+    });
+    state.decisionsById.set(result.id, result);
+    state.lastDecision = result;
+    renderSpotlight(result);
+    toast(`${result.verdict} (${result.resolutionTier}): ${result.reason}`);
+    state.tab = 'decisions';
+    $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === 'decisions'));
+    await loadGraph(result.from, 2);
+    await inspect(result.from);
+    await refresh();
+  } catch (e) {
+    toast(e.message);
+  } finally {
+    button.disabled = false;
+    button.firstElementChild.textContent = 'Screen transaction';
+  }
+});
+
+$('#umi-preflight-button').addEventListener('click', preflightUmi);
+$('#umi-load-sample')?.addEventListener('click', () => {
+  const id = `SETTLE-T2BOND-${Date.now().toString().slice(-6)}`;
+  $('#umi-settlement-id').value = id;
+  $('#umi-asset-type').value = 'T2BOND';
+  $('#umi-use-case').value = 'dvp-t2bond-001';
+  $('#umi-request').value = JSON.stringify({
+    context: { contractName: 'InterLedgerContract', action: 'STT3', subtype: 'T2BOND', requestId: `req-${Date.now()}` },
+    payload: { interLedger: { settlement: { id, settlementType: 'STT3', idempotencyKey: `idem-${Date.now()}`, instructions: [{ instructionType: 'SI13', sender: 'org2@wcbdc.in', receiver: 'org1@wcbdc.in', meta: { paymentAmount: 750 } }] } } },
+  }, null, 2);
+  toast('Loaded sample STT3 payload for UMI preflight');
+});
+
+/* Graph Pan / Zoom / Controls */
+$('#zoom-in')?.addEventListener('click', () => zoomBy(1.25));
+$('#zoom-out')?.addEventListener('click', () => zoomBy(0.8));
+$('#zoom-reset')?.addEventListener('click', resetView);
+
+const graphWrap = $('#graph-wrap');
+graphWrap.addEventListener('wheel', ev => {
+  ev.preventDefault();
+  const rect = graphWrap.getBoundingClientRect();
+  zoomBy(ev.deltaY < 0 ? 1.15 : 0.87, ev.clientX - rect.left, ev.clientY - rect.top);
+}, { passive: false });
+graphWrap.addEventListener('mousedown', ev => {
+  if (ev.target.closest('.node')) return;
+  state.isPanning = true;
+  state.panStartX = ev.clientX - state.panX;
+  state.panStartY = ev.clientY - state.panY;
+  graphWrap.classList.add('is-panning');
+});
+window.addEventListener('mousemove', ev => {
+  if (!state.isPanning) return;
+  state.panX = ev.clientX - state.panStartX;
+  state.panY = ev.clientY - state.panStartY;
+  applyViewportTransform();
+});
+window.addEventListener('mouseup', () => {
+  if (!state.isPanning) return;
+  state.isPanning = false;
+  graphWrap.classList.remove('is-panning');
+});
+
+$('#verdict-spotlight')?.addEventListener('click', ev => {
+  const btn = ev.target.closest('[data-explain-id]');
+  if (btn) openExplanationModal(btn.dataset.explainId);
+});
+
+$('#explain-close')?.addEventListener('click', () => { $('#explain-modal').hidden = true; });
+$('#explain-modal')?.addEventListener('click', ev => {
+  if (ev.target === $('#explain-modal')) $('#explain-modal').hidden = true;
+});
+window.addEventListener('keydown', ev => {
+  if (ev.key === 'Escape' && !$('#explain-modal').hidden) $('#explain-modal').hidden = true;
+});
+
+$('#entity-search').addEventListener('input', ev => {
+  clearTimeout(state.searchTimer);
+  const query = ev.target.value.trim();
+  if (query.length < 2) { $('#graph-empty').hidden = true; return; }
+  state.searchTimer = setTimeout(async () => {
+    try {
+      const d = await api(`/api/search?q=${encodeURIComponent(query)}`);
+      state.searchResults = d.results;
+      setOptions(d.results);
+      if (d.results.length) {
+        $('#graph-empty').hidden = true;
+        resetView();
+        await loadGraph(d.results[0].id);
+      } else {
+        $('#graph-empty').hidden = false;
+        $('#graph-empty').textContent = 'No matching accounts, merchants, or VPAs.';
+      }
+    } catch (e) { toast(e.message); }
+  }, 220);
+});
+
+$('#entity-search').addEventListener('keydown', ev => {
+  if (ev.key === 'Enter') {
+    ev.preventDefault();
+    const item = state.searchResults[0];
+    if (item) { resetView(); loadGraph(item.id); inspect(item.id); }
+  }
+  if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === 'k') {
+    ev.preventDefault();
+    ev.currentTarget.focus();
+  }
+});
+
+$('#graph-depth').addEventListener('change', () => { resetView(); loadGraph(); });
+$('#network-home').addEventListener('click', () => {
+  state.selected = null;
+  resetView();
+  loadGraph('');
+  $('#entity-strip').innerHTML = '<span class="entity-placeholder">Hover or click any node in the graph to inspect details and autofill transfers.</span>';
+});
+$('#refresh-data').addEventListener('click', refresh);
+
+$$('.tab').forEach(tab => tab.addEventListener('click', () => {
+  state.tab = tab.dataset.tab;
+  $$('.tab').forEach(t => t.classList.toggle('active', t === tab));
+  loadTable();
+}));
+
+window.addEventListener('resize', () => { if (state.graph) renderGraph(state.graph); });
+
+Promise.all([api('/api/overview'), api('/api/graph')]).then(([overviewData, graphData]) => {
+  renderOverview(overviewData);
+  renderGraph(graphData);
+  state.focus = graphData.focus;
+}).catch(e => toast(e.message));
+
+loadTable();
+setInterval(() => { refresh(); }, 12000);
 checkUmi();
